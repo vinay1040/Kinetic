@@ -19,5 +19,8 @@ export type UserProfileResponse = {
 
 export type LoginResponse = {
   accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAt: string;
+  refreshTokenExpiresAt: string;
   user: UserProfileResponse;
 };

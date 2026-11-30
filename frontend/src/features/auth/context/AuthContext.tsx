@@ -18,7 +18,6 @@ import type { ApiUserRole, UserProfileResponse } from "../types/auth.types";
 
 import {
   AUTH_SESSION_EXPIRED_EVENT,
-  setAccessToken,
 } from "@/lib/api/apiClient";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -85,11 +84,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         if (cancelled) return;
 
-        setAccessToken(response.accessToken);
         setUser(mapUser(response.user));
       } catch {
         if (!cancelled) {
-          setAccessToken(null);
           setUser(null);
         }
       } finally {
@@ -107,7 +104,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
   useEffect(() => {
     const handleSessionExpired = () => {
-      setAccessToken(null);
       setUser(null);
       queryClient.clear();
     };
@@ -131,14 +127,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (email: string, password: string): Promise<User> => {
     const response = await loginUser(email.trim().toLowerCase(), password);
-    setAccessToken(response.accessToken);
     const loggedUser = mapUser(response.user);
     setUser(loggedUser);
     return loggedUser;
   };
 
   const logout = async (): Promise<void> => {
-    setAccessToken(null);
     setUser(null);
     queryClient.clear();
     try {

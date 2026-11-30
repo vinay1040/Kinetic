@@ -72,6 +72,7 @@ public class AuthService
             );
         }
         var accessToken = _tokenService.GenerateToken(user);
+        var accessTokenExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSetting.ExpirationMinutes);
         var refreshToken = _tokenService.CreateRefreshToken();
         var refreshTokenHash = _tokenService.HashToken(refreshToken);
         var refreshTokenExpireAt = DateTime.UtcNow.AddDays(
@@ -89,6 +90,7 @@ public class AuthService
         return new AuthTokenResult
         {
             AccessToken = accessToken,
+            AccessTokenExpiresAt = accessTokenExpiresAt,
             RefreshToken = refreshToken,
             User = new UserProfileResponse
             {
@@ -189,6 +191,7 @@ public class AuthService
         );
 
         var newAccessToken = _tokenService.GenerateToken(user);
+        var accessTokenExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSetting.ExpirationMinutes);
         var newRefreshToken = _tokenService.CreateRefreshToken();
         var refreshTokenExpiresAt = DateTime.UtcNow.AddDays(
             _jwtSetting.RefreshTokenExpirationDays
@@ -233,6 +236,7 @@ public class AuthService
         return new AuthTokenResult
         {
             AccessToken = newAccessToken,
+            AccessTokenExpiresAt = accessTokenExpiresAt,
             RefreshToken = newRefreshToken,
             User = new UserProfileResponse
             {

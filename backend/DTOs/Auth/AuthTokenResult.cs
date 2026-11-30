@@ -6,6 +6,8 @@ public class AuthTokenResult
 
     public string RefreshToken { get; set; } = string.Empty;
 
+    public DateTime AccessTokenExpiresAt { get; set; }
+
     public UserProfileResponse User { get; set; } = new();
     public DateTime RefreshTokenExpiresAt {get; set;}
 }

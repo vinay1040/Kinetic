@@ -60,7 +60,7 @@ public class ProductServices
         {
             var categoryFilters = categories.Select(category =>
                 Builders<Product>.Filter.Regex(
-                    product => product.Category,
+                    product => product.SubCategory,
                     new BsonRegularExpression(
                         $"^{Regex.Escape(category)}$",
                         "i")));

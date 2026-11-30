@@ -1,21 +1,19 @@
 import { useProduct } from "@/features/products/context/ProductContext";
 import { useCategory } from "@/hooks/products/useCategory";
-import { useNavigate } from "react-router";
 
 const CategoryNav = () => {
   const { data: categories = [], isLoading } = useCategory();
   const { filters, setFilters } = useProduct();
-  const navigate = useNavigate();
-  const selectedCategories = filters.categories ?? [];
+  const selectedCategories = filters.mainCategories ?? [];
   const subCategory = categories.flatMap((category) =>
     Array.isArray(category.subCategory) ? category.subCategory : [],
   );
   const handleCategoryClick = (category?: string) => {
-    setFilters((current) => ({
-      ...current,
-      categories: category ? [category] : [],
-    }));
-    navigate("/store");
+    setFilters({
+      ...filters,
+      mainCategories: category ? [category] : [],
+      categories: []
+    })
   };
 
   if (isLoading) return null;

@@ -1,4 +1,3 @@
-
 import heroImg from "../assets/heroImg.png";
 import { Input } from "antd";
 
@@ -12,10 +11,12 @@ const Home = () => {
   const hasActiveFilters =
     Boolean(filters.search?.trim()) ||
     Boolean(filters.categories?.length) ||
+    Boolean(filters.mainCategories?.length) ||
     filters.minPrice !== undefined ||
     filters.maxPrice !== undefined ||
-    filters.minRating !== undefined;
-
+    filters.minRating !== undefined ||
+    Boolean(filters.sortBy);
+    
   return (
     <main className="bg-[#f5f7fc]">
       {hasActiveFilters ? (
@@ -37,8 +38,8 @@ const Home = () => {
 
                 <p className="mb-6 max-w-md text-xs leading-5 text-gray-600">
                   Join the Kinetic list for early access to product drops,
-                  technical deep dives, and exclusive firmware optimizations
-                  for your devices.
+                  technical deep dives, and exclusive firmware optimizations for
+                  your devices.
                 </p>
 
                 <div className="flex max-w-md gap-2">

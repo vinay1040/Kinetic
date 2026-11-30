@@ -10,6 +10,7 @@ namespace backend.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
+    private const string AccessTokenCookieName = "kinetic_access_token";
     public AuthController(AuthService authService)
     {
         _authService = authService;
@@ -31,6 +32,20 @@ public class AuthController : ControllerBase
             cookieOption
         );
     }
+    private void SetAccessTokenCookie(AuthTokenResult result)
+    {
+        Response.Cookies.Append(AccessTokenCookieName, result.AccessToken, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = Request.IsHttps,
+            SameSite = SameSiteMode.Lax,
+            Path = "/",
+            Expires = new DateTimeOffset(result.AccessTokenExpiresAt)
+        });
+    }
+    private void ClearAccessTokenCookie() => Response.Cookies.Delete(
+        AccessTokenCookieName,
+        new CookieOptions { HttpOnly = true, Secure = Request.IsHttps, SameSite = SameSiteMode.Lax, Path = "/" });
     private void ClearRefreshTokenCookie()
     {
         Response.Cookies.Delete(RefreshTokenCookieName,
@@ -63,10 +78,14 @@ public class AuthController : ControllerBase
             return Unauthorized("Invalid email or password");
         }
         SetRefreshTokenToCookie(result);
+        SetAccessTokenCookie(result);
 
         var response = new LoginResponse
         {
             AccessToken = result.AccessToken,
+            RefreshToken = result.RefreshToken,
+            AccessTokenExpiresAt = result.AccessTokenExpiresAt,
+            RefreshTokenExpiresAt = result.RefreshTokenExpiresAt,
             User = result.User
         };
         return Ok(response);
@@ -115,9 +134,13 @@ public class AuthController : ControllerBase
             });
         }
         SetRefreshTokenToCookie(result);
+        SetAccessTokenCookie(result);
         var response = new LoginResponse
         {
             AccessToken = result.AccessToken,
+            RefreshToken = result.RefreshToken,
+            AccessTokenExpiresAt = result.AccessTokenExpiresAt,
+            RefreshTokenExpiresAt = result.RefreshTokenExpiresAt,
             User = result.User,
         };
         return Ok(response);
@@ -145,6 +168,7 @@ public class AuthController : ControllerBase
             await _authService.Logout(refreshToken);
         }
         ClearRefreshTokenCookie();
+        ClearAccessTokenCookie();
 
         return NoContent();
     }
