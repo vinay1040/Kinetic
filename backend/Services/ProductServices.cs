@@ -45,7 +45,7 @@ public class ProductServices
         var filter = Builders<Product>.Filter.Empty;
 
         // Multi-category filtering: match any selected category.
-        var categories = (request.Categories ?? new List<string>())
+        var categories = (request.Categories ?? [])
             .Where(category => !string.IsNullOrWhiteSpace(category))
             .Select(category => category.Trim())
             .Where(category =>
@@ -67,7 +67,7 @@ public class ProductServices
 
             filter &= Builders<Product>.Filter.Or(categoryFilters);
         }
-        var mainCategories = (request.MainCategories ?? new List<string>())
+        var mainCategories = (request.MainCategories ?? [])
             .Where(category => !string.IsNullOrWhiteSpace(category))
             .Select(category => category.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -161,7 +161,7 @@ public class ProductServices
 
         return new PaginationResponse
         {
-            Products = products.Select(MapToResponse).ToList(),
+            Products = [.. products.Select(MapToResponse)],
             Page = page,
             PageSize = pageSize,
             TotalProducts = totalProducts,
@@ -207,19 +207,18 @@ public class ProductServices
             product.MainCategory,
             product.SubCategory
         }).ToListAsync();
-        return categories
+        return [.. categories
             .Where(p => !string.IsNullOrWhiteSpace(p.MainCategory) &&
             !string.IsNullOrWhiteSpace(p.SubCategory))
             .GroupBy(p => p.MainCategory)
             .Select(group => new CategoryResponce
             {
                 MainCategory = group.Key,
-                SubCategory = group
+                SubCategory = [.. group
                 .Select(x => x.SubCategory)
                 .Distinct()
-                .OrderBy(x => x)
-                .ToList()
-            }).OrderBy(x => x.MainCategory).ToList();
+                .OrderBy(x => x)]
+            }).OrderBy(x => x.MainCategory)];
     }
     public async Task<ProductResponse> CreateProduct(Product product)
     {

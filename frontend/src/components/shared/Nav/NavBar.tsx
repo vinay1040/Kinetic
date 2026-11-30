@@ -4,7 +4,6 @@ import { Link, NavLink, useLocation } from "react-router";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import SearchInput from "./SearchInput";
 import { Avatar } from "./Avatar";
-import CategoryNav from "./CategoryNav";
 
 export const NavBar = () => {
   const { isAuthenticated } = useAuth();
@@ -84,7 +83,6 @@ export const NavBar = () => {
           </div>
         )}
       </div>
-      {!isAccountPage && <CategoryNav />}
     </header>
   );
 };

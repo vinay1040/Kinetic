@@ -14,12 +14,7 @@ const SearchInput = () => {
     }));
   };
 
-  const clearSearch = () => {
-    setFilters((current) => ({
-      ...current,
-      search: "",
-    }));
-  };
+
 
   return (
     <label className="flex h-11 min-w-0 w-full max-w-105 items-center gap-3 rounded-full border border-border bg-surface-low px-4 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">

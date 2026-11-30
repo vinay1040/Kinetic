@@ -199,8 +199,6 @@ export const DiscoveryView = () => {
           </div>
         </div>
 
-        {/* Drawer is outside the header */}
-
         {isFilterOpen && (
           <div
             className="fixed inset-0 z-[1000] bg-black/40"

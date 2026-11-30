@@ -14,7 +14,7 @@ import AdminLayout from "@/layouts/AdminLayouts";
 import AuthLayout from "@/layouts/AuthLayouts";
 import Checkout from "@/pages/Checkout";
 import Wishlist from "@/pages/WishList";
-import { BrowserRouter, Route, Routes } from "react-router";
+import {  Route, Routes } from "react-router";
 import Store from "@/pages/Store";
 import AdminOrderDetail from "@/features/admin/Orders/components/AdminOrderDetail";
 import { GuestRoute } from "./GuestRoute";
