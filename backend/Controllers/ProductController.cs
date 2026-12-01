@@ -33,7 +33,7 @@ public class ProductController : ControllerBase
         var categories = await _productService.GetCategories();
         return Ok(categories);
     }
-    
+
     [HttpGet("{id}")]
     public async Task<IActionResult> GetProductById(string id)
     {
@@ -77,17 +77,17 @@ public class ProductController : ControllerBase
     {
         var product = new Product
         {
-            Title = request.Title,
+            Name = request.Title,
             MainCategory = request.MainCategory,
             SubCategory = request.SubCategory,
             Category = request.Category,
-            Thumbnail = request.Thumbnail,
+            Image = request.Thumbnail,
             Images = request.Images,
-            Price = request.Price,
-            OriginalPrice = request.OriginalPrice,
-            Rating = request.Rating,
+            DiscountPrice = request.Price,
+            ActualPrice = request.OriginalPrice,
+            Ratings = request.Rating,
             NumberOfRatings = request.NumberOfRatings,
-            ExternalUrl = request.ExternalUrl
+            Link = request.ExternalUrl
         };
 
         var createdProduct =
@@ -107,19 +107,28 @@ public class ProductController : ControllerBase
         [FromRoute] string id,
         [FromBody] ReplaceProductRequest request)
     {
+        if (request.OriginalPrice is null)
+        {
+            return BadRequest(new
+            {
+                status = 400,
+                message = "Original price is required"
+            });
+        }
+
         var product = new Product
         {
-            Title = request.Title,
+            Name = request.Title,
             MainCategory = request.MainCategory,
             SubCategory = request.SubCategory,
             Category = request.Category,
-            Thumbnail = request.Thumbnail,
+            Image = request.Thumbnail,
             Images = request.Images,
-            Price = request.Price,
-            OriginalPrice = request.OriginalPrice,
-            Rating = request.Rating,
+            DiscountPrice = request.Price,
+            ActualPrice = request.OriginalPrice.Value,
+            Ratings = request.Rating,
             NumberOfRatings = request.NumberOfRatings,
-            ExternalUrl = request.ExternalUrl
+            Link = request.ExternalUrl
         };
 
         var updated = await _productService.UpdateProduct(id, product);
@@ -167,7 +176,6 @@ public class ProductController : ControllerBase
                 message = "Invalid product ID"
             });
         }
-
         if (result.Status == ProductUpdateStatus.NotFound)
         {
             return NotFound(new
@@ -176,7 +184,6 @@ public class ProductController : ControllerBase
                 message = "Product not found"
             });
         }
-
         return Ok(new
         {
             status = 200,
@@ -187,7 +194,6 @@ public class ProductController : ControllerBase
         });
     }
 
-    // DELETE: api/product/{id}
     [HttpDelete("{id}")]
     [Authorize(Policy = "ActiveUser", Roles = "Admin")]
     public async Task<IActionResult> DeleteProduct(

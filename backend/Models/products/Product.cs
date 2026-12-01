@@ -9,36 +9,36 @@ public class Product
     [BsonId]
     public ObjectId Id { get; set; }
 
-    [BsonElement("title")]
-    public string Title { get; set; } = string.Empty;
+    [BsonElement("name")]
+    public string Name { get; set; } = string.Empty;
 
-    [BsonElement("mainCategory")]
+    [BsonElement("main_category")]
     public string MainCategory { get; set; } = string.Empty;
 
-    [BsonElement("subCategory")]
+    [BsonElement("sub_category")]
     public string SubCategory { get; set; } = string.Empty;
 
     [BsonElement("category")]
     public string Category { get; set; } = string.Empty;
 
-    [BsonElement("thumbnail")]
-    public string Thumbnail { get; set; } = string.Empty;
+    [BsonElement("image")]
+    public string Image { get; set; } = string.Empty;
 
     [BsonElement("images")]
     public List<string> Images { get; set; } = new();
 
-    [BsonElement("price")]
-    public decimal? Price { get; set; }
+    [BsonElement("discount_price")]
+    public decimal DiscountPrice { get; set; }
 
-    [BsonElement("originalPrice")]
-    public decimal? OriginalPrice { get; set; }
+    [BsonElement("actual_price")]
+    public decimal ActualPrice { get; set; }
 
-    [BsonElement("rating")]
-    public double? Rating { get; set; }
+    [BsonElement("ratings")]
+    public double? Ratings { get; set; }
 
-    [BsonElement("numberOfRatings")]
+    [BsonElement("no_of_ratings")]
     public int? NumberOfRatings { get; set; }
 
-    [BsonElement("externalUrl")]
-    public string ExternalUrl { get; set; } = string.Empty;
+    [BsonElement("link")]
+    public string Link { get; set; } = string.Empty;
 }

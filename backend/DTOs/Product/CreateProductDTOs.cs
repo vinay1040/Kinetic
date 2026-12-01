@@ -22,11 +22,11 @@ public class CreateProductRequest
 
     public List<string> Images { get; set; } = new();
 
-    [Range(typeof(decimal), "0.01", "999999999")]
+    [Required]
     public decimal Price { get; set; }
 
-    [Range(typeof(decimal), "0", "999999999")]
-    public decimal? OriginalPrice { get; set; }
+    [Required]
+    public decimal OriginalPrice { get; set; }
 
     [Range(0, 5)]
     public double Rating { get; set; }

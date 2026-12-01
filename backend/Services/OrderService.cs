@@ -113,10 +113,10 @@ public class OrderService
                 if (product is null)
                     return null;
                 // A product without a price cannot be purchased.
-                if (!product.Price.HasValue || product.Price.Value <= 0)
+                if (product.DiscountPrice <= 0)
                     return null;
 
-                var unitPrice = product.Price.Value;
+                var unitPrice = product.DiscountPrice;
                 // 2. Reserve inventory atomically.
                 // Available stock = OnHandQuantity - ReservedQuantity.
                 var inventoryFilter =
@@ -183,8 +183,8 @@ public class OrderService
                 orderItems.Add(new OrderItem
                 {
                     ProductId = product.Id.ToString(),
-                    ProductTitle = product.Title,
-                    Thumbnail = product.Thumbnail,
+                    ProductTitle = product.Name,
+                    Thumbnail = product.Image,
                     UnitPrice = unitPrice,
                     Quantity = cartItem.Quantity,
                     LineTotal = unitPrice * cartItem.Quantity
