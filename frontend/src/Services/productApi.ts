@@ -56,7 +56,7 @@ export const getData = async (
   }
 
   const response = await apiClient.get<ProductListResponse>(
-    `/Product?${params.toString()}`,
+    `/Product/GetAll?${params.toString()}`,
   );
 
   return response.data;

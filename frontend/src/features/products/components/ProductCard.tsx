@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { useWishlist } from "@/features/wishlist/context/WishlistContext";
-import { Heart, Star, ArrowUpRight } from "lucide-react";
+import { Heart, Star} from "lucide-react";
 import { formatCurrency } from "@/utils/formatCurrency";
 import type { Product } from "../types/product.types";
 import { AddToCart } from "./AddToCart";
@@ -35,7 +35,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
           aria-label={`View ${product.title}`}
           className="block"
         >
-          <div className="flex aspect-[4/3] items-center justify-center p-5 sm:aspect-square">
+          <div className="flex aspect-[4/3] items-center justify-center p-3 sm:aspect-square">
             <img
               src={product.thumbnail}
               alt={product.title}
@@ -69,32 +69,25 @@ const ProductCard = ({ product }: ProductCardProps) => {
         </button>
 
         {/* Quick View Indicator */}
-        <Link
-          to={`/product/${product.id}`}
-          aria-label={`View details for ${product.title}`}
-          className="absolute bottom-3 right-3 flex h-9 w-9 translate-y-2 items-center justify-center rounded-full bg-white text-slate-700 opacity-0 shadow-md transition-all duration-300 hover:bg-slate-900 hover:text-white group-hover:translate-y-0 group-hover:opacity-100"
-        >
-          <ArrowUpRight size={18} />
-        </Link>
       </div>
 
       {/* Product Information */}
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-2">
         {/* Category */}
-        <p className="mb-2 line-clamp-1 text-xs font-medium uppercase tracking-wider text-slate-400">
+        <p className="line-clamp-1 text-xs font-medium uppercase tracking-wider text-slate-400">
           {product.category.replaceAll("-", " ")}
         </p>
 
         {/* Product Title */}
         <Link
           to={`/product/${product.id}`}
-          className="line-clamp-2 min-h-12 text-sm font-semibold leading-6 text-slate-800 transition-colors hover:text-primary sm:text-base"
+          className="line-clamp-2 text-sm font-semibold leading-6 text-slate-800 transition-colors hover:text-primary sm:text-base"
         >
           {product.title}
         </Link>
 
         {/* Rating */}
-        <div className="mt-3 flex min-h-5 items-center gap-1.5">
+        <div className="mt-1 flex items-center gap-1">
           {product.rating !== null ? (
             <>
               <Star size={15} className="fill-amber-400 text-amber-400" />
@@ -114,7 +107,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
         </div>
 
         {/* Price and Add to Cart */}
-        <div className="mt-auto flex flex-col gap-3 pt-5">
+        <div className="mt-auto flex flex-col gap-2 pt-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-lg font-bold text-slate-900">
               {formatCurrency(product.price)}

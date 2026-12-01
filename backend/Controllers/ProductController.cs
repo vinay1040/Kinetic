@@ -18,7 +18,7 @@ public class ProductController : ControllerBase
     }
 
     // GET: api/product
-    [HttpGet]
+    [HttpGet("GetAll")]
     public async Task<IActionResult> GetProducts(
         [FromQuery] ProductPaginationRequest request)
     {
@@ -77,17 +77,17 @@ public class ProductController : ControllerBase
     {
         var product = new Product
         {
-            Name = request.Title,
-            MainCategory = request.MainCategory,
-            SubCategory = request.SubCategory,
+            name = request.Title,
+            main_category = request.MainCategory,
+            sub_category = request.SubCategory,
             Category = request.Category,
-            Image = request.Thumbnail,
-            Images = request.Images,
-            DiscountPrice = request.Price,
-            ActualPrice = request.OriginalPrice,
-            Ratings = request.Rating,
-            NumberOfRatings = request.NumberOfRatings,
-            Link = request.ExternalUrl
+            image = request.Thumbnail,
+            images = request.Images,
+            discount_price = request.Price,
+            actual_price = request.OriginalPrice,
+            ratings = request.Rating,
+            no_of_ratings = request.NumberOfRatings,
+            link = request.ExternalUrl
         };
 
         var createdProduct =
@@ -118,17 +118,17 @@ public class ProductController : ControllerBase
 
         var product = new Product
         {
-            Name = request.Title,
-            MainCategory = request.MainCategory,
-            SubCategory = request.SubCategory,
+            name = request.Title,
+            main_category = request.MainCategory,
+            sub_category = request.SubCategory,
             Category = request.Category,
-            Image = request.Thumbnail,
-            Images = request.Images,
-            DiscountPrice = request.Price,
-            ActualPrice = request.OriginalPrice.Value,
-            Ratings = request.Rating,
-            NumberOfRatings = request.NumberOfRatings,
-            Link = request.ExternalUrl
+            image = request.Thumbnail,
+            images = request.Images,
+            discount_price = request.Price,
+            actual_price = request.OriginalPrice,
+            ratings = request.Rating,
+            no_of_ratings = request.NumberOfRatings,
+            link = request.ExternalUrl
         };
 
         var updated = await _productService.UpdateProduct(id, product);

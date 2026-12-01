@@ -107,16 +107,16 @@ public class OrderService
 
                 // 1. Get the current product details.
                 var product = await _context.Products
-                    .Find(session, p => p.Id == productId)
+                    .Find(session, p => p.id == productId)
                     .FirstOrDefaultAsync();
 
                 if (product is null)
                     return null;
                 // A product without a price cannot be purchased.
-                if (product.DiscountPrice <= 0)
+                if (product.discount_price <= 0)
                     return null;
 
-                var unitPrice = product.DiscountPrice;
+                var unitPrice = product.discount_price ?? 0m;
                 // 2. Reserve inventory atomically.
                 // Available stock = OnHandQuantity - ReservedQuantity.
                 var inventoryFilter =
@@ -182,9 +182,9 @@ public class OrderService
                 // 3. Snapshot current server-side product details.
                 orderItems.Add(new OrderItem
                 {
-                    ProductId = product.Id.ToString(),
-                    ProductTitle = product.Name,
-                    Thumbnail = product.Image,
+                    ProductId = product.id.ToString(),
+                    ProductTitle = product.name,
+                    Thumbnail = product.image,
                     UnitPrice = unitPrice,
                     Quantity = cartItem.Quantity,
                     LineTotal = unitPrice * cartItem.Quantity
@@ -629,10 +629,10 @@ public class OrderService
         }
         // 3. Fetch the matching products.
         var products = await _context.Products
-            .Find(product => productIds.Contains(product.Id))
+            .Find(product => productIds.Contains(product.id))
             .ToListAsync();
 
-        var productCategories = products.ToDictionary(product => product.Id.ToString(), product => product.MainCategory);
+        var productCategories = products.ToDictionary(product => product.id.ToString(), product => product.main_category);
         var categoryRevenue = validOrders
             .SelectMany(order => order.Items)
             .Where(item => productCategories.ContainsKey(item.ProductId))

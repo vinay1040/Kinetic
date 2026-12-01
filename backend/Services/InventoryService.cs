@@ -32,7 +32,7 @@ public class InventoryService
         bool committed = false;
         try
         {
-            var productExists = await _context.Products.Find(p => p.Id == productObjectId).AnyAsync();
+            var productExists = await _context.Products.Find(p => p.id == productObjectId).AnyAsync();
             if (!productExists)
                 throw new KeyNotFoundException("Product not found.");
             var existingInventory = await GetInventorybyProductIdAsync(productId);

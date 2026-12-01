@@ -45,7 +45,7 @@ public class CartService
         if (user is null) return null;
 
         var product = await _context.Products
-            .Find(p => p.Id == productObjectId)
+            .Find(p => p.id == productObjectId)
             .FirstOrDefaultAsync();
 
         if (product is null) return null;
@@ -144,7 +144,7 @@ public class CartService
         if (user is null) return null;
 
         var product = await _context.Products
-            .Find(p => p.Id == productObjectId)
+            .Find(p => p.id == productObjectId)
             .FirstOrDefaultAsync();
 
         if (product is null) return null;
