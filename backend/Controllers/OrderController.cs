@@ -16,7 +16,7 @@ public class OrderController : ControllerBase
         _orderService = service;
     }
 
-    [HttpPost]
+    [HttpPost("")]
     public async Task<IActionResult> CreateOrder([FromBody] OrderRequest request)
     {
         var userId = User.FindFirstValue("sub");
@@ -60,54 +60,36 @@ public class OrderController : ControllerBase
         }
         return Ok(order);
     }
-
-    // POST: api/order/{id}/confirm
-    [HttpPost("{id}/confirm")]
-    [Authorize(Policy = "ActiveUser", Roles = "Admin")]
-    public async Task<IActionResult> ConfirmOrder(string id)
-    {
-        var order = await _orderService.ConfirmOrderAsync(id);
-
-        if (order is null)
-        {
-            return BadRequest(new
-            {
-                message = "Order not found, not pending, or inventory reservation failed."
-            });
-        }
-
-        return Ok(new
-        {
-            message = "Order confirmed successfully.",
-            order
-        });
-    }
-
-    // POST: api/order/{id}/cancel
-    [HttpPost("{id}/cancel")]
+    [HttpPost("status/{id}")]
     [Authorize(Policy = "ActiveUser")]
-    public async Task<IActionResult> CancelOrder(string id)
+    public async Task<IActionResult> UpdateOrderStatus(string id, [FromBody] OrderStatusRequest request)
     {
         var userId = User.FindFirstValue("sub");
 
         if (string.IsNullOrWhiteSpace(userId))
-        {
             return Unauthorized();
-        }
 
-        var order = await _orderService.CancelOrderAsync(id, userId);
+        if (request.Status is null)
+            return BadRequest(new
+            {
+                message = "Order status is required."
+            });
+
+        var order = await _orderService.UpdateOrderStatusAsync(
+            id,
+            request.Status.Value,
+            userId,
+            User.IsInRole("Admin"));
 
         if (order is null)
-        {
-            return NotFound(new
+            return BadRequest(new
             {
-                message = "Order not found, does not belong to you, or cannot be cancelled."
+                message = "Unable to update order status."
             });
-        }
 
         return Ok(new
         {
-            message = "Order cancelled successfully.",
+            message = "Order status updated successfully.",
             order
         });
     }
@@ -120,15 +102,15 @@ public class OrderController : ControllerBase
     }
 
     [HttpGet("admin/revenue/monthly")]
-    [Authorize(Policy ="ActiveUser" , Roles ="Admin")]
+    [Authorize(Policy = "ActiveUser", Roles = "Admin")]
     public async Task<IActionResult> GetMonthlyRevenue()
     {
         var revenue = await _orderService.GetMonthlyRevenueResponsesAsync();
         return Ok(revenue);
     }
-     
+
     [HttpGet("admin/dashboard")]
-    [Authorize(Policy ="ActiveUser", Roles ="Admin")]
+    [Authorize(Policy = "ActiveUser", Roles = "Admin")]
     public async Task<IActionResult> GetAdminDashboard()
     {
         var result = await _orderService.GetAdminDashboardAsync();
@@ -136,7 +118,7 @@ public class OrderController : ControllerBase
     }
 
     [HttpGet("admin/revenue/categories")]
-    [Authorize(Policy ="ActiveUser",Roles ="Admin")]
+    [Authorize(Policy = "ActiveUser", Roles = "Admin")]
     public async Task<IActionResult> GetCategoriesRevenue()
     {
         var result = await _orderService.GetCategoryRevenueResponsesAsync();
@@ -144,11 +126,11 @@ public class OrderController : ControllerBase
     }
 
     [HttpGet("admin/{id}")]
-    [Authorize(Policy ="ActiveUser", Roles ="Admin")]
+    [Authorize(Policy = "ActiveUser", Roles = "Admin")]
     public async Task<IActionResult> GetAdminOrderDetail(string id)
     {
         var result = await _orderService.GetAdminOrderByIdAsync(id);
-        if(result is null) return NotFound(new {message = "Order not found"});
+        if (result is null) return NotFound(new { message = "Order not found" });
         return Ok(result);
     }
 }

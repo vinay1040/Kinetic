@@ -3,8 +3,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace backend.DTOs.Products;
 
-public class CreateProductRequest
+public class SaveProductRequest
 {
+    // Null or empty ID means create; otherwise update.
+    public string? Id { get; set; }
+
     [Required, MinLength(2), MaxLength(250)]
     public string Title { get; set; } = string.Empty;
 
@@ -22,10 +25,10 @@ public class CreateProductRequest
 
     public List<string> Images { get; set; } = new();
 
-    [Required]
+    [Range(typeof(decimal), "0.01", "999999999")]
     public decimal Price { get; set; }
 
-    [Required]
+    [Range(typeof(decimal), "0.01", "999999999")]
     public decimal OriginalPrice { get; set; }
 
     [Range(0, 5)]

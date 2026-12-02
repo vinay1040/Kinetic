@@ -1,9 +1,9 @@
 import { apiClient } from "@/lib/api/apiClient";
 import type {
-  CancelOrderResponse,
   CreateOrderRequest,
   CreateOrderResponse,
   Order,
+  UpdateOrderStatusResponse,
 } from "../features/orders/types/Order.types";
 
 export const createOrder = async (
@@ -24,9 +24,14 @@ export const getOrderById = async (id: string): Promise<Order> => {
   return response.data;
 };
 
-export const cancelOrder = async (id: string): Promise<CancelOrderResponse> => {
-  const response = await apiClient.post(
-    `/Order/${encodeURIComponent(id)}/cancel`,
+export const updateOrderStatus = async (
+  id: string,
+  status: number,
+): Promise<UpdateOrderStatusResponse> => {
+  const response = await apiClient.post<UpdateOrderStatusResponse>(
+    `/Order/${encodeURIComponent(id)}/status`,
+    { status },
   );
+
   return response.data;
 };

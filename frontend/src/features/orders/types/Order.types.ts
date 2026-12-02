@@ -17,10 +17,6 @@ export interface ShippingAddress {
   postalCode: string;
   country: string;
 }
-export interface CancelOrderResponse {
-  message: string;
-  order: Order;
-}
 export interface Order {
   id: string;
   userId: string;
@@ -42,7 +38,18 @@ export interface CreateOrderResponse {
   message: string;
   order: Order;
 }
-export interface ConfirmOrderResponse {
+
+export interface UpdateOrderStatusResponse {
   message: string;
   order: Order;
 }
+export type OrderStatus = 0 | 1 | 2 | 3 | 4 | 5;
+
+export const OrderStatus = {
+  Pending: 0,
+  Confirmed: 1,
+  Processing: 2,
+  Shipped: 3,
+  Delivered: 4,
+  Cancelled: 5,
+} as const;

@@ -110,7 +110,7 @@ export const DiscoveryView = () => {
 
   return (
     <main className="min-h-screen">
-      <div className="mx-auto max-w-full mt-3">
+      <div className="mx-auto max-w-7xl mt-3">
         <div className="lg:hidden sm:w-full flex gap-2 justify-end px-4">
           <div className=" ">
             <button

@@ -12,4 +12,3 @@ public class ProductDeleteResult
 {
     public ProductDeleteStatus Status { get; set; }
 }
- 

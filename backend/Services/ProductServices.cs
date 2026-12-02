@@ -180,127 +180,52 @@ public class ProductServices
             .OrderBy(x => x.MainCategory)];
     }
 
-    public async Task<ProductResponse> CreateProduct(Product product)
+    public async Task<ProductSaveResult> SaveProduct(SaveProductRequest request)
     {
-        await _context.Products.InsertOneAsync(product);
-        return MapToResponse(product);
-    }
-
-    public async Task<bool> UpdateProduct(
-        string id,
-        Product updatedProduct)
-    {
-        if (!ObjectId.TryParse(id, out var objectId))
-            return false;
-
-        var update = Builders<Product>.Update
-            .Set(p => p.name, updatedProduct.name)
-            .Set(p => p.main_category, updatedProduct.main_category)
-            .Set(p => p.sub_category, updatedProduct.sub_category)
-            .Set(p => p.Category, updatedProduct.Category)
-            .Set(p => p.image, updatedProduct.image)
-            .Set(p => p.images, updatedProduct.images)
-            .Set(p => p.discount_price, updatedProduct.discount_price)
-            .Set(p => p.actual_price, updatedProduct.actual_price)
-            .Set(p => p.ratings, updatedProduct.ratings)
-            .Set(p => p.no_of_ratings, updatedProduct.no_of_ratings)
-            .Set(p => p.link, updatedProduct.link);
-
-        var result = await _context.Products.UpdateOneAsync(
-            p => p.id == objectId,
-            update);
-
-        return result.IsAcknowledged && result.MatchedCount > 0;
-    }
-
-    public async Task<ProductUpdateResult> UpdateProductPartial(
-        string id,
-        UpdateProductRequest request)
-    {
-        if (!ObjectId.TryParse(id, out var objectId))
+        var product = new Product
         {
-            return new ProductUpdateResult
+            name = request.Title,
+            main_category = request.MainCategory,
+            sub_category = request.SubCategory,
+            Category = request.Category,
+            image = request.Thumbnail,
+            images = request.Images,
+            discount_price = request.Price,
+            actual_price = request.OriginalPrice,
+            ratings = request.Rating,
+            no_of_ratings = request.NumberOfRatings,
+            link = request.ExternalUrl
+        };
+        if (string.IsNullOrWhiteSpace(request.Id))
+        {
+            await _context.Products.InsertOneAsync(product);
+            return new ProductSaveResult
             {
-                Status = ProductUpdateStatus.InvalidId,
-                WasModified = false
+                Product = MapToResponse(product)
             };
         }
-
-        var updates = new List<UpdateDefinition<Product>>();
-
-        if (request.Title is not null)
-            updates.Add(Builders<Product>.Update.Set(
-                p => p.name, request.Title));
-
-        if (request.MainCategory is not null)
-            updates.Add(Builders<Product>.Update.Set(
-                p => p.main_category, request.MainCategory));
-
-        if (request.SubCategory is not null)
-            updates.Add(Builders<Product>.Update.Set(
-                p => p.sub_category, request.SubCategory));
-
-        if (request.Category is not null)
-            updates.Add(Builders<Product>.Update.Set(
-                p => p.Category, request.Category));
-
-        if (request.Thumbnail is not null)
-            updates.Add(Builders<Product>.Update.Set(
-                p => p.image, request.Thumbnail));
-
-        if (request.Images is not null)
-            updates.Add(Builders<Product>.Update.Set(
-                p => p.images, request.Images));
-
-        if (request.Price.HasValue)
-            updates.Add(Builders<Product>.Update.Set(
-                p => p.discount_price, request.Price.Value));
-
-        if (request.OriginalPrice.HasValue)
-            updates.Add(Builders<Product>.Update.Set(
-                p => p.actual_price, request.OriginalPrice.Value));
-
-        if (request.Rating.HasValue)
-            updates.Add(Builders<Product>.Update.Set(
-                p => p.ratings, request.Rating.Value));
-
-        if (request.NumberOfRatings.HasValue)
-            updates.Add(Builders<Product>.Update.Set(
-                p => p.no_of_ratings, request.NumberOfRatings.Value));
-
-        if (request.ExternalUrl is not null)
-            updates.Add(Builders<Product>.Update.Set(
-                p => p.link, request.ExternalUrl));
-
-        if (updates.Count == 0)
+        if (!ObjectId.TryParse(request.Id, out var objectId))
         {
-            return new ProductUpdateResult
+            return new ProductSaveResult
             {
-                Status = ProductUpdateStatus.Updated,
-                WasModified = false
+                Error = "Invalid product ID."
             };
         }
-
-        var result = await _context.Products.UpdateOneAsync(
-            p => p.id == objectId,
-            Builders<Product>.Update.Combine(updates));
-
+        product.id = objectId;
+        var result = await _context.Products.ReplaceOneAsync(p => p.id == objectId, product, new ReplaceOptions { IsUpsert = false });
         if (result.MatchedCount == 0)
         {
-            return new ProductUpdateResult
+            return new ProductSaveResult
             {
-                Status = ProductUpdateStatus.NotFound,
-                WasModified = false
+                Error = "Product not found."
             };
         }
 
-        return new ProductUpdateResult
+        return new ProductSaveResult
         {
-            Status = ProductUpdateStatus.Updated,
-            WasModified = result.ModifiedCount > 0
+            Product = MapToResponse(product)
         };
     }
-
     public async Task<ProductDeleteResult> DeleteProduct(string id)
     {
         if (!ObjectId.TryParse(id, out var objectId))

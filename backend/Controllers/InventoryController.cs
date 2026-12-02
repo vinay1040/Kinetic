@@ -51,7 +51,7 @@ public class InventoryController : ControllerBase
         return Ok(transactions);
     }
 
-    [HttpPost]
+    [HttpPost("save")]
     public async Task<IActionResult> InitializeInventory([FromBody] InitializeInventoryRequest request)
     {
         var inventory = await _inventoryService.InitializeInventoryAsync(request.ProductId, request.OnHandQuantity, request.ReorderLevel);

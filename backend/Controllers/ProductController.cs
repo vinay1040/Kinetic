@@ -34,7 +34,7 @@ public class ProductController : ControllerBase
         return Ok(categories);
     }
 
-    [HttpGet("{id}")]
+    [HttpGet("GetById/{id}")]
     public async Task<IActionResult> GetProductById(string id)
     {
         var result = await _productService.GetProductById(id);
@@ -68,133 +68,24 @@ public class ProductController : ControllerBase
             message = "Unexpected product lookup result"
         });
     }
-
-    // POST: api/product
-    [HttpPost]
+    [HttpPost("save")]
     [Authorize(Policy = "ActiveUser", Roles = "Admin")]
-    public async Task<IActionResult> CreateProduct(
-        [FromBody] CreateProductRequest request)
+    public async Task<IActionResult> SaveProduct([FromBody] SaveProductRequest request)
     {
-        var product = new Product
-        {
-            name = request.Title,
-            main_category = request.MainCategory,
-            sub_category = request.SubCategory,
-            Category = request.Category,
-            image = request.Thumbnail,
-            images = request.Images,
-            discount_price = request.Price,
-            actual_price = request.OriginalPrice,
-            ratings = request.Rating,
-            no_of_ratings = request.NumberOfRatings,
-            link = request.ExternalUrl
-        };
+        var result = await _productService.SaveProduct(request);
 
-        var createdProduct =
-            await _productService.CreateProduct(product);
+        if (result.Error == "Invalid product ID.")
+            return BadRequest(new { message = result.Error });
 
-        return CreatedAtAction(
-            nameof(GetProductById),
-            new { id = createdProduct.Id },
-            createdProduct
-        );
-    }
+        if (result.Error == "Product not found.")
+            return NotFound(new { message = result.Error });
 
-    // PUT: api/product/{id}
-    [HttpPut("{id}")]
-    [Authorize(Policy = "ActiveUser", Roles = "Admin")]
-    public async Task<IActionResult> ReplaceProduct(
-        [FromRoute] string id,
-        [FromBody] ReplaceProductRequest request)
-    {
-        if (request.OriginalPrice is null)
-        {
-            return BadRequest(new
-            {
-                status = 400,
-                message = "Original price is required"
-            });
-        }
-
-        var product = new Product
-        {
-            name = request.Title,
-            main_category = request.MainCategory,
-            sub_category = request.SubCategory,
-            Category = request.Category,
-            image = request.Thumbnail,
-            images = request.Images,
-            discount_price = request.Price,
-            actual_price = request.OriginalPrice,
-            ratings = request.Rating,
-            no_of_ratings = request.NumberOfRatings,
-            link = request.ExternalUrl
-        };
-
-        var updated = await _productService.UpdateProduct(id, product);
-
-        if (!updated)
-        {
-            return NotFound(new
-            {
-                status = 404,
-                message = "Product not found or ID is invalid"
-            });
-        }
-
-        return Ok(new
-        {
-            status = 200,
-            message = "Product replaced successfully"
-        });
+        return Ok(result.Product);
     }
 
     // PATCH: api/product/{id}
-    [HttpPatch("{id}")]
-    [Authorize(Policy = "ActiveUser", Roles = "Admin")]
-    public async Task<IActionResult> UpdateProductPartial(
-        [FromRoute] string id,
-        [FromBody] UpdateProductRequest request)
-    {
-        if (request is null || !request.HasUpdates())
-        {
-            return BadRequest(new
-            {
-                status = 400,
-                message = "Provide at least one field to update."
-            });
-        }
 
-        var result =
-            await _productService.UpdateProductPartial(id, request);
-
-        if (result.Status == ProductUpdateStatus.InvalidId)
-        {
-            return BadRequest(new
-            {
-                status = 400,
-                message = "Invalid product ID"
-            });
-        }
-        if (result.Status == ProductUpdateStatus.NotFound)
-        {
-            return NotFound(new
-            {
-                status = 404,
-                message = "Product not found"
-            });
-        }
-        return Ok(new
-        {
-            status = 200,
-            message = result.WasModified
-                ? "Product updated successfully"
-                : "Product already has the requested values",
-            modified = result.WasModified
-        });
-    }
-
-    [HttpDelete("{id}")]
+    [HttpPost("delete/{id}")]
     [Authorize(Policy = "ActiveUser", Roles = "Admin")]
     public async Task<IActionResult> DeleteProduct(
         [FromRoute] string id)

@@ -464,7 +464,6 @@ public class OrderService
 
                 if (order.Status == OrderStatus.Pending)
                 {
-                    // Stock is reserved but has not been deducted.
                     inventoryFilter = Builders<Inventory>.Filter.And(
                         inventoryFilter,
                         Builders<Inventory>.Filter.Gte(
@@ -556,7 +555,36 @@ public class OrderService
                 await session.AbortTransactionAsync();
         }
     }
+    public async Task<OrderResponse?> UpdateOrderStatusAsync(
+        string orderId,
+        OrderStatus status,
+        string userId,
+        bool isAdmin)
+    {
+        switch (status)
+        {
+            case OrderStatus.Confirmed:
+                if (!isAdmin)
+                    return null;
 
+                return await ConfirmOrderAsync(orderId);
+
+            case OrderStatus.Cancelled:
+                return await CancelOrderAsync(orderId, userId);
+
+            case OrderStatus.Processing:
+            case OrderStatus.Shipped:
+            case OrderStatus.Delivered:
+                if (!isAdmin)
+                    return null;
+
+                return await UpdateAdminOrderStatusAsync(
+                    orderId, status);
+
+            default:
+                return null;
+        }
+    }
     public async Task<List<MonthlyRevenueResponse>> GetMonthlyRevenueResponsesAsync()
     {
         var monthlyRevenue = await _context.Order

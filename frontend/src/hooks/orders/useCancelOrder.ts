@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { message } from "antd";
-import { cancelOrder } from "@/Services/Order";
+import {  updateOrderStatus } from "@/Services/Order";
+import { OrderStatus } from "@/features/orders/types/Order.types";
 
 export const useCancelOrder = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: cancelOrder,
+    mutationFn: (id: string) => updateOrderStatus(id, OrderStatus.Cancelled),
 
     onSuccess: async () => {
       message.success("Order cancelled successfully.");

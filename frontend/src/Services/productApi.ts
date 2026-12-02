@@ -64,7 +64,7 @@ export const getData = async (
 
 export const getProductById = async (id: string): Promise<ProductResponse> => {
   const response = await apiClient.get<ProductResponse>(
-    `/Product/${encodeURIComponent(id)}`,
+    `/Product/GetById/${encodeURIComponent(id)}`,
   );
 
   return response.data;
