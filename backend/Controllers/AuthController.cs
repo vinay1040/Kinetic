@@ -110,7 +110,6 @@ public class AuthController : ControllerBase
                 message = "User not found"
             });
         }
-
         return Ok(user);
     }
 
@@ -146,7 +145,7 @@ public class AuthController : ControllerBase
         return Ok(response);
     }
 
-    [HttpPut("updateProfile")]
+    [HttpPost("updateProfile")]
     [Authorize(Policy = "ActiveUser")]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequest request)
     {
@@ -173,7 +172,7 @@ public class AuthController : ControllerBase
         return NoContent();
     }
 
-    [HttpDelete("account")]
+    [HttpPost("account")]
     [Authorize(Policy = "ActiveUser")]
     public async Task<IActionResult> DeactivateAccount()
     {

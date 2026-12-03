@@ -21,7 +21,7 @@ public class CartController : ControllerBase
     {
         return User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
     }
-    [HttpGet]
+    [HttpGet("GetCart")]
     public async Task<IActionResult> GetCart()
     {
         var userId = GetCurrentUserId();
@@ -41,7 +41,7 @@ public class CartController : ControllerBase
         }
         return Ok(cart);
     }
-    [HttpPost]
+    [HttpPost("save")]
     public async Task<IActionResult> AddItems([FromBody] CartItemRequest request)
     {
         var userId = GetCurrentUserId();
@@ -68,7 +68,7 @@ public class CartController : ControllerBase
         return Ok(cart);
     }
 
-    [HttpPut("items/{productId}")]
+    [HttpPost("items/update/{productId}")]
     public async Task<IActionResult> UpdateCart(string productId, [FromBody] UpdateCartQuantityRequest request)
     {
         var userId = GetCurrentUserId();
@@ -97,7 +97,7 @@ public class CartController : ControllerBase
         return Ok(cart);
     }
 
-    [HttpDelete("items/{productId}")]
+    [HttpPost("items/remove/{productId}")]
     public async Task<IActionResult> DeleteCartItem(string productId)
     {
         var userId = GetCurrentUserId();
@@ -114,7 +114,7 @@ public class CartController : ControllerBase
         }
         return Ok(cart);
     }
-    [HttpDelete]
+    [HttpPost("clear")]
     public async Task<IActionResult> ClearCart()
     {
         var userId = GetCurrentUserId();

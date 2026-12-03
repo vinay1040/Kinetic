@@ -16,7 +16,7 @@ public class OrderController : ControllerBase
         _orderService = service;
     }
 
-    [HttpPost("")]
+    [HttpPost("save")]
     public async Task<IActionResult> CreateOrder([FromBody] OrderRequest request)
     {
         var userId = User.FindFirstValue("sub");
@@ -36,7 +36,7 @@ public class OrderController : ControllerBase
         });
     }
 
-    [HttpGet]
+    [HttpGet("GetAll")]
     public async Task<IActionResult> GetOrder()
     {
         var userId = User.FindFirstValue("sub");
@@ -45,7 +45,7 @@ public class OrderController : ControllerBase
         return Ok(order);
     }
 
-    [HttpGet("{id}")]
+    [HttpGet("GetById/{id}")]
     public async Task<IActionResult> GetOrderById(string id)
     {
         var userId = User.FindFirstValue("sub");

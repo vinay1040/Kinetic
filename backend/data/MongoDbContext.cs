@@ -69,6 +69,15 @@ public class MongoDbContext
                 Name = "Product_TransactionHistory"
             }
 );
+        var cartUserIndex = new CreateIndexModel<Cart>(
+            Builders<Cart>.IndexKeys
+                .Ascending(cart => cart.UserId),
+            new CreateIndexOptions
+            {
+                Unique = true,
+            }
+        );
+        await Cart.Indexes.CreateOneAsync(cartUserIndex);
         await Users.Indexes.CreateOneAsync(emailIndex);
         await Inventory.Indexes.CreateOneAsync(inventoryProductIndex);
         await InventoryTransaction.Indexes.CreateOneAsync(inventoryTransactionIndex);
