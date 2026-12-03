@@ -42,7 +42,7 @@ export const logoutUser = async (): Promise<void> => {
 export const updateUserProfile = async (
   profile: UpdateProfileRequest,
 ): Promise<void> => {
-  await apiClient.put("/auth/updateProfile", profile);
+  await apiClient.post("/auth/updateProfile", profile);
 };
 
 export const getCurrentUser = async (): Promise<UserProfileResponse> => {

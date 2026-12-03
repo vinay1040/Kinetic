@@ -12,7 +12,7 @@ const categoryImages = [computing, headphones, smartHome, smartwatch];
 export const CategorySection = () => {
   const { data: categories = [], isLoading } = useCategory();
   const { setFilters } = useProduct();
-
+  
   const handleCategoryClick = (category: string) => {
     setFilters((prev) => ({
       ...prev,

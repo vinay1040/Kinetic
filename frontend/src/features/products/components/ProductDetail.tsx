@@ -10,7 +10,6 @@ import {
   Star,
   Truck,
   ShieldCheck,
-  X,
 } from "lucide-react";
 
 import { useCartContext } from "@/features/cart/context/CartContext";
