@@ -17,22 +17,12 @@ public class CartService
     public async Task<Cart?> GetCartAsync(string userId)
     {
         if (!ObjectId.TryParse(userId, out var userObjectId)) return null;
-
-        var user = await _context.Users
-            .Find(u => u.Id == userObjectId && u.IsActive)
-            .FirstOrDefaultAsync();
-
-        if (user is null) return null;
-
         return await _context.Cart
             .Find(c => c.UserId == userId)
             .FirstOrDefaultAsync();
     }
 
-    public async Task<Cart?> AddItemAsync(
-        string userId,
-        string productId,
-        int quantity)
+    public async Task<Cart?> AddItemAsync(string userId, string productId, int quantity)
     {
         if (quantity <= 0 ||
             !ObjectId.TryParse(userId, out var userObjectId) ||
@@ -125,10 +115,7 @@ public class CartService
         return await GetCartAsync(userId);
     }
 
-    public async Task<Cart?> UpdateCartAsync(
-        string userId,
-        string productId,
-        int quantity)
+    public async Task<Cart?> UpdateCartAsync(string userId, string productId, int quantity)
     {
         if (quantity <= 0 ||
             !ObjectId.TryParse(userId, out var userObjectId) ||
@@ -173,16 +160,13 @@ public class CartService
         return await GetCartAsync(userId);
     }
 
-    public async Task<Cart?> RemoveItemAsync(
-        string userId,
-        string productId)
+    public async Task<Cart?> RemoveItemAsync(string userId, string productId)
     {
         if (!ObjectId.TryParse(userId, out var userObjectId) ||
             !ObjectId.TryParse(productId, out _))
         {
             return null;
         }
-
         var user = await _context.Users
             .Find(u => u.Id == userObjectId && u.IsActive)
             .FirstOrDefaultAsync();
@@ -198,17 +182,14 @@ public class CartService
         {
             return null;
         }
-
+        var filter = Builders<Cart>.Filter.Eq(c => c.UserId, userId);
         var update = Builders<Cart>.Update
             .PullFilter(
                 c => c.Items,
                 item => item.ProductId == productId)
             .Set(c => c.UpdatedAt, DateTime.UtcNow);
 
-        var result = await _context.Cart.UpdateOneAsync(
-            c => c.UserId == userId,
-            update);
-
+        var result = await _context.Cart.UpdateOneAsync(filter, update);
         if (result.MatchedCount == 0 ||
             result.ModifiedCount == 0)
         {
@@ -233,19 +214,8 @@ public class CartService
             .Set(c => c.Items, new List<CartItem>())
             .Set(c => c.UpdatedAt, DateTime.UtcNow);
 
-        try
-        {
-            var result = await _context.Cart.UpdateOneAsync(
-                c => c.UserId == userId,
-                update);
+        var result = await _context.Cart.UpdateOneAsync(c => c.UserId == userId, update);
 
-            return result.MatchedCount > 0;
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException(
-                "Failed to clear cart.",
-                ex);
-        }
+        return true;
     }
 }

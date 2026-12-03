@@ -46,25 +46,32 @@ public class AddressController : ControllerBase
         {
             return Unauthorized();
         }
-
+        if (!string.IsNullOrWhiteSpace(request.Id) &&
+            !ObjectId.TryParse(request.Id, out _))
+        {
+            return BadRequest("Invalid address ID.");
+        }
         var address = await _addressService.SaveAddressAsync(userId, request);
         if (address is null)
         {
             return NotFound(new
             {
-                message = "User Not Found"
+                message = "User or address not found."
             });
         }
 
-        return StatusCode(
-            StatusCodes.Status201Created,
-            address
-        );
+        if (string.IsNullOrWhiteSpace(request.Id))
+            return StatusCode(StatusCodes.Status201Created, address);
+
+        return Ok(address);
     }
     [HttpPost("Delete")]
     public async Task<IActionResult> DeleteAddress([FromQuery] string addressId)
     {
-        if (!ObjectId.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        var userIdClaim = User.FindFirstValue("sub") ??
+            User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!ObjectId.TryParse(userIdClaim, out var userId))
             return Unauthorized();
 
         if (!ObjectId.TryParse(addressId, out var parsedAddressId))

@@ -65,7 +65,7 @@ public class AddressService
         if (string.IsNullOrWhiteSpace(request.Id))
         {
             address = CreateAddress(request);
-            address.IsDefault = user.Addresses.Count == 0 | request.IsDefault;
+            address.IsDefault = user.Addresses.Count == 0 || request.IsDefault;
             if (address.IsDefault)
             {
                 foreach (var items in user.Addresses)
@@ -77,20 +77,28 @@ public class AddressService
         }
         else
         {
-            if (!ObjectId.TryParse(request.Id, out var addressId)) return null;
+            if (!ObjectId.TryParse(request.Id, out var addressId))
+                return null;
+            var existingIndex = user.Addresses.FindIndex(
+                item => item.Id == addressId
+            );
+            if (existingIndex == -1)
+                return null;
+            var existingAddress = user.Addresses[existingIndex];
             address = CreateAddress(request);
-            address.IsDefault = user.Addresses.Count == 0 | request.IsDefault;
-            if (request.IsDefault)
+            address.Id = addressId;
+            address.IsDefault = request.IsDefault || existingAddress.IsDefault;
+            if (address.IsDefault)
             {
                 foreach (var item in user.Addresses)
                 {
                     item.IsDefault = false;
                 }
-                address.IsDefault = true;
             }
+            user.Addresses[existingIndex] = address;
         }
-        var filter = Builders<User>.Filter.Eq(user => user.Id, user.Id);
-        var update = Builders<User>.Update.Set(user => user.Addresses, user.Addresses);
+        var filter = Builders<User>.Filter.Eq(u => u.Id, user.Id);
+        var update = Builders<User>.Update.Set(u => u.Addresses, user.Addresses);
         await _context.Users.UpdateOneAsync(filter, update);
         return MapToResponse(address);
     }

@@ -11,12 +11,10 @@ namespace backend.Services;
 public class ProductServices
 {
     private readonly MongoDbContext _context;
-
     public ProductServices(MongoDbContext context)
     {
         _context = context;
     }
-
     private static ProductResponse MapToResponse(Product product)
     {
         return new ProductResponse
@@ -35,15 +33,12 @@ public class ProductServices
             ExternalUrl = product.link
         };
     }
-
     public async Task<PaginationResponse> GetProducts(
         ProductPaginationRequest request)
     {
         var page = Math.Max(1, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
-
         var filter = Builders<Product>.Filter.Empty;
-
         if (request.MainCategories?.Count > 0)
         {
             filter &= Builders<Product>.Filter.In(
@@ -121,7 +116,6 @@ public class ProductServices
                 (double)totalProducts / pageSize)
         };
     }
-
     public async Task<ProductLookupResult> GetProductById(string id)
     {
         if (!ObjectId.TryParse(id, out var objectId))

@@ -345,5 +345,4 @@ public class AuthService
         var result = await _dbcontext.Users.UpdateOneAsync(filter, update);
         return result.ModifiedCount == 1;
     }
-
 }

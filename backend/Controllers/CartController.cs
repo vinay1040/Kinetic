@@ -122,13 +122,10 @@ public class CartController : ControllerBase
         var cleared = await _cartService.ClearCartAsync(userId);
         if (!cleared)
         {
-            if (!cleared)
+            return NotFound(new
             {
-                return NotFound(new
-                {
-                    message = "Active user not found"
-                });
-            }
+                message = "Active user not found"
+            });
         }
         return Ok(new
         {
