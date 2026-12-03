@@ -15,9 +15,28 @@ public class AddressController : ControllerBase
     {
         _addressService = service;
     }
-
-    [HttpPost]
-    public async Task<IActionResult> AddAddress([FromBody] AddressRequest request)
+    [HttpGet("GetAddress")]
+    public async Task<IActionResult> GetAddress()
+    {
+        var userIdClaim = User.FindFirstValue("sub") ??
+        User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userIdClaim) ||
+        !ObjectId.TryParse(userIdClaim, out var userId))
+        {
+            return Unauthorized();
+        }
+        var addresses = await _addressService.GetAddressAsync(userId);
+        if (addresses is null)
+        {
+            return NotFound(new
+            {
+                message = "User Not Found"
+            });
+        }
+        return Ok(addresses);
+    }
+    [HttpPost("save")]
+    public async Task<IActionResult> SaveAddress([FromBody] AddressRequest request)
     {
         var userIdClaim = User.FindFirstValue("sub") ??
         User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -28,7 +47,7 @@ public class AddressController : ControllerBase
             return Unauthorized();
         }
 
-        var address = await _addressService.AddAddressAsync(userId, request);
+        var address = await _addressService.SaveAddressAsync(userId, request);
         if (address is null)
         {
             return NotFound(new
@@ -42,79 +61,20 @@ public class AddressController : ControllerBase
             address
         );
     }
-    [HttpGet]
-    public async Task<IActionResult> GetAddressAsync()
+    [HttpPost("Delete")]
+    public async Task<IActionResult> DeleteAddress([FromQuery] string addressId)
     {
-        var userIdClaim = User.FindFirstValue("sub") ??
-        User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrWhiteSpace(userIdClaim) ||
-        !ObjectId.TryParse(userIdClaim, out _))
-        {
+        if (!ObjectId.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Unauthorized();
-        }
-        var addresses = await _addressService.GetAddressAsync(userIdClaim);
-        if (addresses is null)
-        {
-            return NotFound(new
-            {
-                message = "User Not Found"
-            });
-        }
-        return Ok(addresses);
-    }
 
-    [HttpPut("{addressId}")]
-    public async Task<IActionResult> UpdateAddress([FromRoute] string addressId, [FromBody] AddressRequest request)
-    {
-        var userIdClaim = User.FindFirstValue("sub") ??
-       User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrWhiteSpace(userIdClaim) || !ObjectId.TryParse(userIdClaim, out var userId))
-        {
-            return Unauthorized();
-        }
         if (!ObjectId.TryParse(addressId, out var parsedAddressId))
-        {
-            return BadRequest(new
-            {
-                message = "Invalid address ID"
-            });
-        }
-        var address = await _addressService.UpdateAddress(userId, parsedAddressId, request);
-        if (address is null) return NotFound(new
-        {
-            message = "Address not found"
-        });
-        return Ok(address);
-    }
+            return BadRequest("Invalid address ID.");
 
-    [HttpDelete("{addressId}")]
-    public async Task<IActionResult> DeleteAddress(string addressId)
-    {
-        var userIdClaim = User.FindFirstValue("sub") ??
-        User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var result = await _addressService.DeleteAddressAsync(userId, parsedAddressId);
 
-        if (string.IsNullOrWhiteSpace(userIdClaim) ||
-        !ObjectId.TryParse(userIdClaim, out var userId))
-        {
-            return Unauthorized();
-        }
-        if (!ObjectId.TryParse(addressId, out var parsedAddressId))
-        {
-            return BadRequest(new
-            {
-                message = "Invalid address Id"
-            });
-        }
-        var result = await _addressService.DeleteAddress(userId, parsedAddressId);
         if (!result)
-        {
-            return NotFound(new
-            {
-                message = "Address not found"
-            });
-        }
-        return NoContent();
-    }
+            return NotFound("Address not found.");
 
+        return Ok(new { message = "Address deleted successfully." });
+    }
 }

@@ -29,7 +29,7 @@ export const updateOrderStatus = async (
   status: number,
 ): Promise<UpdateOrderStatusResponse> => {
   const response = await apiClient.post<UpdateOrderStatusResponse>(
-    `/Order/${encodeURIComponent(id)}/status`,
+    `/Order/status/${encodeURIComponent(id)}`,
     { status },
   );
 

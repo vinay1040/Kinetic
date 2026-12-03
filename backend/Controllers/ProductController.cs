@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace backend.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/Product")]
 public class ProductController : ControllerBase
 {
     private readonly ProductServices _productService;

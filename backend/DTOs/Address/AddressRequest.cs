@@ -5,6 +5,7 @@ namespace backend.DTOs.Addresses;
 
 public class AddressRequest
 {
+    public string? Id {get; set;}
     [Required]
     [StringLength(50)]
     public string Label { get; set; } = "Home";
