@@ -172,7 +172,7 @@ public class AuthController : ControllerBase
         return NoContent();
     }
 
-    [HttpPost("account")]
+    [HttpPost("account/deactivate")]
     [Authorize(Policy = "ActiveUser")]
     public async Task<IActionResult> DeactivateAccount()
     {
@@ -235,5 +235,4 @@ public class AuthController : ControllerBase
             });
         }
     }
-
 }

@@ -47,7 +47,6 @@ public class ProductController : ControllerBase
                 message = "Invalid product ID"
             });
         }
-
         if (result.Status == ProductLookupStatus.NotFound)
         {
             return NotFound(new

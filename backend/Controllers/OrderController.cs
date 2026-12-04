@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/Order")]
 [Authorize]
 public class OrderController : ControllerBase
 {
@@ -15,7 +15,29 @@ public class OrderController : ControllerBase
     {
         _orderService = service;
     }
-
+    [HttpGet("GetAll")]
+    public async Task<IActionResult> GetOrder()
+    {
+        var userId = User.FindFirstValue("sub");
+        if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
+        var order = await _orderService.GetOrdersAsync(userId);
+        return Ok(order);
+    }
+    [HttpGet("GetById/{id}")]
+    public async Task<IActionResult> GetOrderById(string id)
+    {
+        var userId = User.FindFirstValue("sub");
+        if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
+        var order = await _orderService.GetOrderByIdAsync(userId, id);
+        if (order is null)
+        {
+            return NotFound(new
+            {
+                message = "Invalid User Id"
+            });
+        }
+        return Ok(order);
+    }
     [HttpPost("save")]
     public async Task<IActionResult> CreateOrder([FromBody] OrderRequest request)
     {
@@ -34,31 +56,6 @@ public class OrderController : ControllerBase
             message = "Order Created Successfully",
             order
         });
-    }
-
-    [HttpGet("GetAll")]
-    public async Task<IActionResult> GetOrder()
-    {
-        var userId = User.FindFirstValue("sub");
-        if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
-        var order = await _orderService.GetOrdersAsync(userId);
-        return Ok(order);
-    }
-
-    [HttpGet("GetById/{id}")]
-    public async Task<IActionResult> GetOrderById(string id)
-    {
-        var userId = User.FindFirstValue("sub");
-        if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
-        var order = await _orderService.GetOrderByIdAsync(userId, id);
-        if (order is null)
-        {
-            return NotFound(new
-            {
-                message = "Invalid User Id"
-            });
-        }
-        return Ok(order);
     }
     [HttpPost("status/{id}")]
     [Authorize(Policy = "ActiveUser")]
