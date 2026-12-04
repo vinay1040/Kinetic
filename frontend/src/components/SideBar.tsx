@@ -6,6 +6,8 @@ interface FilterCategories {
   categories: Category[];
   selectCategories: string[];
   setSelectCategories: (categories: string[]) => void;
+  selectMainCategories: string[];
+  setSelectMainCategories: (categories: string[]) => void;
   minPrice: number;
   setMinPrice: (price: number) => void;
   maxPrice: number;
@@ -40,6 +42,8 @@ export const SideBar = ({
   categories,
   selectCategories,
   setSelectCategories,
+  selectMainCategories,
+  setSelectMainCategories,
   minPrice,
   setMinPrice,
   maxPrice,
@@ -62,6 +66,7 @@ export const SideBar = ({
 
   const clearFilters = () => {
     setSelectCategories([]);
+    setSelectMainCategories([]);
     setMinPrice(0);
     setMaxPrice(Infinity);
     setMinRating(0);
@@ -69,6 +74,7 @@ export const SideBar = ({
 
   const activeFilters =
     selectCategories.length +
+    selectMainCategories.length +
     Number(minPrice > 0 || maxPrice !== Infinity) +
     Number(minRating > 0);
 
@@ -110,7 +116,21 @@ export const SideBar = ({
               <X size={12} />
             </button>
           ))}
-
+          {selectMainCategories.map((category) => (
+            <button
+              key={category}
+              type="button"
+              onClick={() =>
+                setSelectMainCategories(
+                  selectMainCategories.filter((item) => item !== category),
+                )
+              }
+              className="inline-flex items-center gap-1 rounded-full bg-blue-700 px-2.5 py-1 text-[10px] font-medium text-white"
+            >
+              <span>{category}</span>
+              <X size={12} />
+            </button>
+          ))}
           {(minPrice > 0 || maxPrice !== Infinity) && (
             <button
               type="button"
@@ -154,9 +174,30 @@ export const SideBar = ({
           <div className="space-y-3 pb-3">
             {categories.map((category) => (
               <div key={category.mainCategory}>
-                <h3 className="mb-2 text-xs font-semibold text-slate-800">
+                <label className="mb-2 flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={selectMainCategories.includes(
+                      category.mainCategory,
+                    )}
+                    onChange={(event) => {
+                      if (event.target.checked) {
+                        setSelectMainCategories([
+                          ...selectMainCategories,
+                          category.mainCategory,
+                        ]);
+                      } else {
+                        setSelectMainCategories(
+                          selectMainCategories.filter(
+                            (item) => item !== category.mainCategory,
+                          ),
+                        );
+                      }
+                    }}
+                    className="size-3.5 accent-blue-600"
+                  />
                   {category.mainCategory}
-                </h3>
+                </label>
 
                 <div className="ml-2 space-y-2">
                   {category.subCategory.map((subCategory) => (

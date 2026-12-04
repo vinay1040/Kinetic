@@ -21,13 +21,12 @@ export const DiscoveryView = () => {
 
   const { data: categories = [] } = useCategory();
 
-  // Filter values
   const selectCategories = filters.categories ?? [];
+  const selectMainCategories = filters.mainCategories ?? [];
   const minPrice = filters.minPrice ?? 0;
   const maxPrice = filters.maxPrice ?? Infinity;
   const minRating = filters.minRating ?? 0;
 
-  // Sidebar
   const renderSidebar = () => (
     <SideBar
       categories={categories}
@@ -36,6 +35,13 @@ export const DiscoveryView = () => {
         setFilters((current) => ({
           ...current,
           categories: selected.length ? selected : undefined,
+        }))
+      }
+      selectMainCategories={selectMainCategories}
+      setSelectMainCategories={(selected) =>
+        setFilters((current) => ({
+          ...current,
+          mainCategories: selected.length ? selected : undefined,
         }))
       }
       minPrice={minPrice}
@@ -62,7 +68,6 @@ export const DiscoveryView = () => {
     />
   );
 
-  // Close sort dropdown and filter drawer
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
       if (
@@ -89,7 +94,6 @@ export const DiscoveryView = () => {
     };
   }, []);
 
-  // Close drawer when switching to desktop
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth >= 1024) {
@@ -102,7 +106,6 @@ export const DiscoveryView = () => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Pagination
   const pageNumbers = Array.from(
     { length: totalPages },
     (_, index) => index + 1,
@@ -117,7 +120,8 @@ export const DiscoveryView = () => {
               onClick={() => setIsFilterOpen(true)}
               className="bg-white p-2 flex items-center sm:w-50 rounded-lg border gap-2 "
             >
-              <SlidersHorizontal size={14} /> <span className="text-sm">FILTERS</span>
+              <SlidersHorizontal size={14} />{" "}
+              <span className="text-sm">FILTERS</span>
             </button>
           </div>
           <div ref={sortDropdownRef} className="relative w-40 sm:w-48">
@@ -206,7 +210,6 @@ export const DiscoveryView = () => {
               </div>
             )}
 
-            {/* Pagination */}
             {totalPages > 1 && (
               <div className="mt-6 overflow-x-auto pb-2">
                 <div className="flex w-max min-w-full items-center justify-center gap-2">

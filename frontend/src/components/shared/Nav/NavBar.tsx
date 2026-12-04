@@ -13,7 +13,7 @@ export const NavBar = () => {
 
   const navLinks = [
     { name: "Home", path: "/" },
-    { name: "Store", path: "/store" },
+    { name: "Discover", path: "/store" },
     { name: "Contact", path: "/contact" },
     { name: "About", path: "/about" },
   ];

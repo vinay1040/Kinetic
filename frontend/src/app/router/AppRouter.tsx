@@ -15,11 +15,11 @@ import AuthLayout from "@/layouts/AuthLayouts";
 import Checkout from "@/pages/Checkout";
 import Wishlist from "@/pages/WishList";
 import {  Route, Routes } from "react-router";
-import Store from "@/pages/Store";
 import AdminOrderDetail from "@/features/admin/Orders/components/AdminOrderDetail";
 import { GuestRoute } from "./GuestRoute";
 import { RootRoute } from "./RootRoute";
 import { MainLayout } from "@/layouts/MainLayout";
+import { DiscoveryView } from "@/features/shopping/components/DiscoveryView";
 
 export const AppRouter = () => {
   return (
@@ -27,7 +27,7 @@ export const AppRouter = () => {
       {/* Public routes */}
       <Route element={<MainLayout />}>
         <Route path="/" element={<RootRoute />} />
-        <Route path="/store" element={<Store />} />
+        <Route path="/store" element={<DiscoveryView />} />
         <Route path="/product/:id" element={<ProductDetail />} />
       </Route>
       {/* Authentication routes */}
