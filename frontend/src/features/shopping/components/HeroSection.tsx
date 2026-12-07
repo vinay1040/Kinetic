@@ -19,49 +19,48 @@ export const HeroSection = () => {
   const { setFilters } = useProduct();
   const { data: categories = [] } = useCategory();
 
-  const preferredCategories = categories.filter((category) =>
-    /gaming|computer|laptop|audio|camera|mobile|tablet|wearable/i.test(
-      category.mainCategory,
-    ),
-  );
+  const featuredCategories = categories
+    .filter(({ mainCategory }) =>
+      /gaming|computer|laptop|audio|camera|mobile|tablet|wearable/i.test(
+        mainCategory,
+      ),
+    )
+    .slice(0, 4);
 
-  const featuredCategories = (
-    preferredCategories.length >= 2 ? preferredCategories : categories
-  ).slice(0, 4);
-
+  // Get image according to category
   const getCategoryImage = (name: string) => {
-    const category = name.toLowerCase();
-
-    if (/audio|headphone|speaker/.test(category)) return headphones;
-    if (/gaming|computer|laptop|pc/.test(category)) return workstation;
-    if (/wearable|watch/.test(category)) return smartwatch;
-    if (/home/.test(category)) return smartHome;
+    if (/audio|headphone|speaker/i.test(name)) return headphones;
+    if (/gaming|computer|laptop|pc/i.test(name)) return workstation;
+    if (/wearable|watch/i.test(name)) return smartwatch;
+    if (/home/i.test(name)) return smartHome;
 
     return heroImg;
   };
 
+  // Create slider content
   const slides = [
     {
-      eyebrow: "Welcome to Kinetic",
       title: "Technology, thoughtfully selected.",
+      eyebrow: "Welcome to Kinetic",
       description:
         "Discover technology that fits your lifestyle. Explore devices, accessories and innovations worth bringing home.",
       image: heroImg,
       buttonText: "Explore collection",
-      category: undefined,
+      category: null as string | null,
     },
-    ...featuredCategories.map((category) => ({
+    ...featuredCategories.map(({ mainCategory }) => ({
+      title: mainCategory,
       eyebrow: "Explore our collection",
-      title: category.mainCategory,
-      description: `Discover our collection of ${category.mainCategory.toLowerCase()} products, selected to bring more to your everyday technology experience.`,
-      image: getCategoryImage(category.mainCategory),
-      buttonText: `Explore ${category.mainCategory}`,
-      category: category.mainCategory,
+      description: `Discover our collection of ${mainCategory.toLowerCase()} products, selected to bring more to your everyday technology experience.`,
+      image: getCategoryImage(mainCategory),
+      buttonText: `Explore ${mainCategory}`,
+      category: mainCategory,
     })),
   ];
 
   const activeSlide = slides[activeIndex] ?? slides[0];
 
+  // Navigate between slides
   const showPrevious = () => {
     setActiveIndex((current) =>
       current === 0 ? slides.length - 1 : current - 1,
@@ -74,23 +73,25 @@ export const HeroSection = () => {
     );
   };
 
-  const handleExplore = () => {
-    if (!activeSlide.category) {
-      navigate("/store");
-      return;
-    }
+  // Navigate to store with selected category
+const handleExplore = () => {
+  if (activeSlide.category) {
+    setFilters(
+      (prev) => ({
+        ...prev,
+        mainCategories: [activeSlide.category!],
+        categories: [],
+      }),
+      { replace: false },
+    );
+  }
 
-    setFilters((prev) => ({
-      ...prev,
-      mainCategories: [activeSlide.category!],
-      categories: [],
-    }));
-  };
+  navigate("/store");
+};
 
   return (
     <section
       aria-label="Featured collections"
-      aria-roledescription="carousel"
       className="relative mx-auto h-[420px] w-full overflow-hidden bg-slate-900 sm:h-[480px] lg:h-[520px]"
     >
       <img
@@ -103,13 +104,7 @@ export const HeroSection = () => {
       <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-black/10" />
 
       <div className="relative z-10 mx-auto flex h-full max-w-7xl items-center px-6 md:px-10">
-        <div
-          key={activeIndex}
-          className="max-w-xl text-white"
-          role="group"
-          aria-roledescription="slide"
-          aria-label={`Slide ${activeIndex + 1} of ${slides.length}`}
-        >
+        <div className="max-w-xl text-white">
           <p className="mb-4 text-[10px] font-medium uppercase tracking-[0.3em] text-blue-300">
             {activeSlide.eyebrow}
           </p>
@@ -135,6 +130,7 @@ export const HeroSection = () => {
 
       {slides.length > 1 && (
         <>
+          {/* Slide navigation */}
           <div className="absolute bottom-7 right-6 z-20 flex items-center gap-3 sm:right-10">
             <span className="mr-2 text-xs tabular-nums text-white/80">
               {String(activeIndex + 1).padStart(2, "0")} /{" "}
@@ -160,6 +156,7 @@ export const HeroSection = () => {
             </button>
           </div>
 
+          {/* Slide indicators */}
           <div className="absolute bottom-9 left-6 z-20 flex gap-2 sm:left-10">
             {slides.map((slide, index) => (
               <button
@@ -167,7 +164,7 @@ export const HeroSection = () => {
                 type="button"
                 onClick={() => setActiveIndex(index)}
                 aria-label={`Go to slide ${index + 1}`}
-                aria-current={activeIndex === index ? "true" : undefined}
+                aria-current={activeIndex === index}
                 className={`h-1.5 rounded-full transition-all ${
                   activeIndex === index
                     ? "w-8 bg-white"
@@ -180,4 +177,4 @@ export const HeroSection = () => {
       )}
     </section>
   );
-};
+}

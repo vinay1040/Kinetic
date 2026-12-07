@@ -33,24 +33,22 @@ public class ProductServices
             ExternalUrl = product.link
         };
     }
-    public async Task<PaginationResponse> GetProducts(
-        ProductPaginationRequest request)
+
+    public async Task<PaginationResponse> GetProducts(ProductPaginationRequest request)
     {
         var page = Math.Max(1, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
+
         var filter = Builders<Product>.Filter.Empty;
+
         if (request.MainCategories?.Count > 0)
-        {
             filter &= Builders<Product>.Filter.In(
-                p => p.main_category,
-                request.MainCategories);
-        }
+                p => p.main_category, request.MainCategories);
+
         if (request.Categories?.Count > 0)
-        {
             filter &= Builders<Product>.Filter.In(
-                p => p.sub_category,
-                request.Categories);
-        }
+                p => p.sub_category, request.Categories);
+
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var search = new BsonRegularExpression(
@@ -63,52 +61,56 @@ public class ProductServices
                 Builders<Product>.Filter.Regex(p => p.Category, search)
             );
         }
-        if (request.MinRating.HasValue)
-        {
-            filter &= Builders<Product>.Filter.Gte(
-                p => p.ratings,
-                request.MinRating.Value);
-        }
-        var products = await _context.Products
-            .Find(filter)
-            .ToListAsync();
-        if (request.MinPrice.HasValue)
-        {
-            products = products
-                .Where(p => p.discount_price >= request.MinPrice.Value)
-                .ToList();
-        }
-        if (request.MaxPrice.HasValue)
-        {
-            products = products
-                .Where(p => p.discount_price <= request.MaxPrice.Value)
-                .ToList();
-        }
 
-        products = request.SortBy?.ToLowerInvariant() switch
+        if (request.MinPrice.HasValue)
+            filter &= Builders<Product>.Filter.Gte(
+                p => p.discount_price, request.MinPrice.Value);
+
+        if (request.MaxPrice.HasValue)
+            filter &= Builders<Product>.Filter.Lte(
+                p => p.discount_price, request.MaxPrice.Value);
+
+        if (request.MinRating.HasValue)
+            filter &= Builders<Product>.Filter.Gte(
+                p => p.ratings, request.MinRating.Value);
+
+        var sortOrder = request.SortOrder?.ToLowerInvariant();
+
+        var sort = request.SortBy?.ToLowerInvariant() switch
         {
-            "price" => products.OrderBy(p => p.discount_price).ToList(),
-            "rating" => products.OrderByDescending(p => p.ratings).ToList(),
-            "title" => products.OrderBy(p => p.name).ToList(),
-            _ => products.OrderBy(p => p.id).ToList()
+            "price" => sortOrder == "desc"
+                ? Builders<Product>.Sort.Descending(p => p.discount_price)
+                : Builders<Product>.Sort.Ascending(p => p.discount_price),
+
+            "rating" => sortOrder == "asc"
+                ? Builders<Product>.Sort.Ascending(p => p.ratings)
+                : Builders<Product>.Sort.Descending(p => p.ratings),
+
+            "title" => sortOrder == "desc"
+                ? Builders<Product>.Sort.Descending(p => p.name)
+                : Builders<Product>.Sort.Ascending(p => p.name),
+
+            _ => sortOrder == "desc"
+                ? Builders<Product>.Sort.Descending(p => p.id)
+                : Builders<Product>.Sort.Ascending(p => p.id)
         };
 
-        if (request.SortOrder?.Equals(
-            "desc", StringComparison.OrdinalIgnoreCase) == true)
-        {
-            products.Reverse();
-        }
+        var totalProducts = await _context.Products.CountDocumentsAsync(filter);
 
-        var totalProducts = products.Count;
+        var skip = (int)Math.Min(
+            (long)(page - 1) * pageSize,
+            int.MaxValue);
 
-        var paginatedProducts = products
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToList();
+        var products = await _context.Products
+            .Find(filter)
+            .Sort(sort)
+            .Skip(skip)
+            .Limit(pageSize)
+            .ToListAsync();
 
         return new PaginationResponse
         {
-            Products = [.. paginatedProducts.Select(MapToResponse)],
+            Products = [.. products.Select(MapToResponse)],
             Page = page,
             PageSize = pageSize,
             TotalProducts = totalProducts,
@@ -193,26 +195,24 @@ public class ProductServices
         if (string.IsNullOrWhiteSpace(request.Id))
         {
             await _context.Products.InsertOneAsync(product);
-            return new ProductSaveResult
-            {
-                Product = MapToResponse(product)
-            };
         }
-        if (!ObjectId.TryParse(request.Id, out var objectId))
+        else
         {
-            return new ProductSaveResult
+            if (!ObjectId.TryParse(request.Id, out var objectId))
             {
-                Error = "Invalid product ID."
-            };
-        }
-        product.id = objectId;
-        var result = await _context.Products.ReplaceOneAsync(p => p.id == objectId, product, new ReplaceOptions { IsUpsert = false });
-        if (result.MatchedCount == 0)
-        {
-            return new ProductSaveResult
-            {
-                Error = "Product not found."
-            };
+                return new ProductSaveResult
+                {
+                    Error = "Invalid product ID."
+                };
+            }
+
+            product.id = objectId;
+
+            await _context.Products.ReplaceOneAsync(
+                p => p.id == objectId,
+                product,
+                new ReplaceOptions { IsUpsert = true }
+            );
         }
 
         return new ProductSaveResult
@@ -220,6 +220,7 @@ public class ProductServices
             Product = MapToResponse(product)
         };
     }
+
     public async Task<ProductDeleteResult> DeleteProduct(string id)
     {
         if (!ObjectId.TryParse(id, out var objectId))

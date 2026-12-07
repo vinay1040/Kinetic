@@ -1,56 +1,48 @@
 
-import {
-  ArrowUpRight,
-  Monitor,
-  Headphones,
-  House,
-  Watch,
-  Camera,
-  Smartphone,
-  Tablet,
-  Laptop,
-  Cpu,
-  HardDrive,
-  Gamepad2,
-  Tv,
-  Speaker,
-  Cable,
-  BatteryCharging,
-  type LucideIcon,
-} from "lucide-react";
-
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router";
+
 import { useCategory } from "@/hooks/products/useCategory";
 
-const getCategoryIcon = (name: string): LucideIcon => {
+import phone from "@/assets/phone.png";
+import tablet from "@/assets/tablet.png";
+import laptop from "@/assets/laptop.png";
+import pc from "@/assets/pc.png";
+import ssd from "@/assets/ssd.png";
+import headphones from "@/assets/headphones.png";
+import earbuds from "@/assets/earbuds.png";
+import speakers from "@/assets/speakers.png";
+import camera from "@/assets/camera.png";
+import smartwatch from "@/assets/watch.png";
+import controller from "@/assets/controller.png";
+import tv from "@/assets/tv.png";
+import smartHome from "@/assets/smarthome.png";
+import router from "@/assets/router.png";
+import cable from "@/assets/cable.png";
+import powerbank from "@/assets/powerbank.png";
+
+const getCategoryImage = (name: string): string | undefined => {
   const category = name.toLowerCase();
 
-  if (/mobile|phone/.test(category)) return Smartphone;
-  if (/tablet/.test(category)) return Tablet;
-  if (/laptop|computer|computing/.test(category)) return Laptop;
-  if (/pc component|processor|hardware/.test(category)) return Cpu;
-  if (/storage|memory/.test(category)) return HardDrive;
-  if (/audio|headphone|earbud/.test(category)) return Headphones;
-  if (/speaker|soundbar/.test(category)) return Speaker;
-  if (/camera|photography/.test(category)) return Camera;
-  if (/wearable|watch/.test(category)) return Watch;
-  if (/gaming|game/.test(category)) return Gamepad2;
-  if (/tv|entertainment/.test(category)) return Tv;
-  if (/home/.test(category)) return House;
-  if (/accessor|cable|charger/.test(category)) return Cable;
-  if (/power|battery/.test(category)) return BatteryCharging;
+  if (/mobile|phone/.test(category)) return phone;
+  if (/tablet/.test(category)) return tablet;
+  if (/laptop|computer/.test(category)) return laptop;
+  if (/pc component|processor|hardware/.test(category)) return pc;
+  if (/storage|memory/.test(category)) return ssd;
+  if (/speaker|soundbar/.test(category)) return speakers;
+  if (/audio|headphone/.test(category)) return headphones;
+  if (/earbud/.test(category)) return earbuds;
+  if (/camera|photography/.test(category)) return camera;
+  if (/wearable|watch/.test(category)) return smartwatch;
+  if (/gaming|game/.test(category)) return controller;
+  if (/tv|entertainment/.test(category)) return tv;
+  if (/network|router/.test(category)) return router;
+  if (/home|smart living/.test(category)) return smartHome;
+  if (/accessor|cable|charger/.test(category)) return cable;
+  if (/power|battery/.test(category)) return powerbank;
 
-  return Monitor;
+  return undefined;
 };
-
-const colorStyles = [
-  "bg-blue-50 text-blue-600 group-hover:bg-blue-100",
-  "bg-orange-50 text-orange-600 group-hover:bg-orange-100",
-  "bg-violet-50 text-violet-600 group-hover:bg-violet-100",
-  "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100",
-  "bg-rose-50 text-rose-600 group-hover:bg-rose-100",
-  "bg-amber-50 text-amber-600 group-hover:bg-amber-100",
-];
 
 export const CategorySection = () => {
   const { data: categories = [], isLoading } = useCategory();
@@ -79,24 +71,29 @@ export const CategorySection = () => {
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-        {categories.map((category, index) => {
-          const Icon = getCategoryIcon(category.mainCategory);
-          const color = colorStyles[index % colorStyles.length];
+      <div className="grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        {categories.map((category) => {
+          const image = getCategoryImage(category.mainCategory);
 
           return (
             <Link
               key={category.mainCategory}
               to={`/store?mainCategories=${encodeURIComponent(category.mainCategory)}`}
-              className="group flex flex-col items-center text-center"
+              className="group flex min-w-0 flex-col items-center text-center"
             >
-              <div
-                className={`mb-4 flex h-20 w-20 items-center justify-center rounded-full transition-all duration-300 group-hover:-translate-y-1 group-hover:scale-105 sm:h-24 sm:w-24 ${color}`}
-              >
-                <Icon size={34} strokeWidth={1.4} />
+              <div className="flex h-32 w-full rounded-full items-center bg- justify-center sm:h-36">
+                {image && (
+                  <img
+                    src={image}
+                    alt={category.mainCategory}
+                    loading="lazy"
+                    draggable={false}
+                    className="h-18 w-18 object-contain transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-105"
+                  />
+                )}
               </div>
 
-              <h3 className="text-sm font-semibold text-slate-800 transition-colors group-hover:text-blue-600">
+              <h3 className="mt-3 text-sm font-semibold text-slate-800 transition-colors group-hover:text-blue-600">
                 {category.mainCategory}
               </h3>
 

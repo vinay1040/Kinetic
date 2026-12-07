@@ -71,21 +71,16 @@ public class OrderService
             {
                 return null;
             }
-
             var user = await _context.Users
                 .Find(session, u =>
                     u.Id == userObjectId && u.IsActive)
                 .FirstOrDefaultAsync();
-
             if (user is null)
                 return null;
-
             var address = user.Addresses.Find(
                 a => a.Id == shippingAddressObjectId);
-
             if (address is null)
                 return null;
-
             var cart = await _context.Cart
                 .Find(session, c => c.UserId == userId)
                 .FirstOrDefaultAsync();
@@ -105,20 +100,16 @@ public class OrderService
                     return null;
                 }
 
-                // 1. Get the current product details.
                 var product = await _context.Products
                     .Find(session, p => p.id == productId)
                     .FirstOrDefaultAsync();
 
                 if (product is null)
                     return null;
-                // A product without a price cannot be purchased.
-                if (product.discount_price <= 0)
+                if (!product.discount_price.HasValue || product.discount_price.Value <= 0)
                     return null;
 
-                var unitPrice = product.discount_price ?? 0m;
-                // 2. Reserve inventory atomically.
-                // Available stock = OnHandQuantity - ReservedQuantity.
+                var unitPrice = product.discount_price.Value;
                 var inventoryFilter =
                     Builders<Inventory>.Filter.And(
                         Builders<Inventory>.Filter.Eq(
@@ -179,7 +170,6 @@ public class OrderService
                 await _context.InventoryTransaction.InsertOneAsync(
                     session,
                     inventoryTransaction);
-                // 3. Snapshot current server-side product details.
                 orderItems.Add(new OrderItem
                 {
                     ProductId = product.id.ToString(),
@@ -220,12 +210,10 @@ public class OrderService
                 UpdatedAt = DateTime.UtcNow
             };
 
-            // 4. Create the order in the same transaction.
             await _context.Order.InsertOneAsync(
                 session,
                 order);
 
-            // 5. Clear the cart in the same transaction.
             var cartUpdate = Builders<Cart>.Update
                 .Set(c => c.Items, new List<CartItem>())
                 .Set(c => c.UpdatedAt, DateTime.UtcNow);
@@ -235,7 +223,6 @@ public class OrderService
                 c => c.UserId == userId,
                 cartUpdate);
 
-            // 6. Commit all changes together.
             await session.CommitTransactionAsync();
 
             transactionCommitted = true;
@@ -615,20 +602,27 @@ public class OrderService
             OrderStatus.Cancelled
         );
 
-        var validOrders = await _context.Order
-            .Find(validOrdersFilter)
-            .ToListAsync();
+        var revenueSummary = await _context.Order
+            .Aggregate()
+            .Match(validOrdersFilter)
+            .Group(
+                _ => 1,
+                group => new
+                {
+                    TotalRevenue = group.Sum(order => order.Total),
+                    OrderCount = group.Count()
+                })
+            .FirstOrDefaultAsync();
 
-        var totalRevenue = validOrders.Sum(order => order.Total);
+        var totalRevenue = revenueSummary?.TotalRevenue ?? 0m;
+        var validOrderCount = revenueSummary?.OrderCount ?? 0;
 
+        var averageOrderValue = validOrderCount > 0
+            ? totalRevenue / validOrderCount
+            : 0m;
         var totalCustomers = (int)await _context.Users.CountDocumentsAsync(
             user => user.Role == UserRole.Customer && user.IsActive
         );
-
-        var averageOrderValue = validOrders.Count > 0
-            ? totalRevenue / validOrders.Count
-            : 0m;
-
         return new AdminDashboardResponse
         {
             TotalRevenue = totalRevenue,

@@ -66,13 +66,15 @@ public class AddressService
         {
             address = CreateAddress(request);
             address.IsDefault = user.Addresses.Count == 0 || request.IsDefault;
+
             if (address.IsDefault)
             {
-                foreach (var items in user.Addresses)
+                foreach (var item in user.Addresses)
                 {
-                    items.IsDefault = false;
+                    item.IsDefault = false;
                 }
             }
+
             user.Addresses.Add(address);
         }
         else
@@ -87,7 +89,7 @@ public class AddressService
             var existingAddress = user.Addresses[existingIndex];
             address = CreateAddress(request);
             address.Id = addressId;
-            address.IsDefault = request.IsDefault || existingAddress.IsDefault;
+            address.IsDefault = request.IsDefault;
             if (address.IsDefault)
             {
                 foreach (var item in user.Addresses)

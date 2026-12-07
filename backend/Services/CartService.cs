@@ -216,6 +216,6 @@ public class CartService
 
         var result = await _context.Cart.UpdateOneAsync(c => c.UserId == userId, update);
 
-        return true;
+        return result.ModifiedCount > 0;
     }
 }

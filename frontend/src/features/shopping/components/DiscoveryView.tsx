@@ -7,6 +7,7 @@ import ProductCard from "@/features/products/components/ProductCard";
 import { useCategory } from "@/hooks/products/useCategory";
 import { useStoreHook } from "@/hooks/products/useStoreHook";
 import { SortBy } from "./SortBy";
+import KineticLoader from "@/components/shared/loader";
 
 export const DiscoveryView = () => {
   const [isSortOpen, setIsSortOpen] = useState(false);
@@ -137,7 +138,6 @@ export const DiscoveryView = () => {
             <SortBy isSortOpen={isSortOpen} setIsSortOpen={setIsSortOpen} />
           </div>
         </div>
-        {/* Mobile and tablet filter drawer */}
         {isFilterOpen && (
           <div
             className="fixed inset-0 z-[1000] bg-black/40 lg:hidden"
@@ -181,9 +181,7 @@ export const DiscoveryView = () => {
           {/* Products */}
           <section className="min-w-0">
             {isPending ? (
-              <div className="flex min-h-80 items-center justify-center">
-                <Spin size="large" />
-              </div>
+              <KineticLoader label="product loading..."/>
             ) : isError ? (
               <div className="flex min-h-80 flex-col items-center justify-center gap-3">
                 <p className="text-sm text-red-600">

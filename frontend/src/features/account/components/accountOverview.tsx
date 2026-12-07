@@ -14,6 +14,7 @@ import { useState } from "react";
 import { Modal } from "antd";
 import { ProfileForm } from "@/features/auth/components/profile-form";
 import { AccountStatistics } from "./AccountStatistics";
+import KineticLoader from "@/components/shared/loader";
 
 const AccountOverview = () => {
   const {
@@ -103,18 +104,7 @@ const AccountOverview = () => {
         <div className="space-y-4 flex flex-col gap-4">
           {/* Loading state */}
           {ordersLoading && (
-            <div className="space-y-3" aria-label="Loading orders">
-              {[1, 2].map((item) => (
-                <div
-                  key={item}
-                  className="animate-pulse rounded-xl border border-border p-5"
-                >
-                  <div className="h-4 w-40 rounded bg-muted" />
-                  <div className="mt-3 h-3 w-28 rounded bg-muted" />
-                  <div className="mt-6 h-8 w-full rounded bg-muted" />
-                </div>
-              ))}
-            </div>
+            <KineticLoader label="Order Loading"/>
           )}
 
           {/* Error state */}
