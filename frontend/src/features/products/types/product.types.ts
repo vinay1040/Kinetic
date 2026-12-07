@@ -34,19 +34,9 @@ export type ProductSaveRequest = Omit<
 
 export type ProductCreateRequest = ProductSaveRequest;
 
-export type ProductUpdateRequest = ProductSaveRequest & {
-  id: string;
-};
-
 export interface ProductDeleteResponse {
   status: number;
   message: string;
-}
-
-export interface ProductUpdateResponse {
-  status: number;
-  message: string;
-  modified: boolean;
 }
 
 export type ProductSortBy = "price" | "rating" | "title";

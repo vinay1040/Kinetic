@@ -6,8 +6,7 @@ import type {
   ProductFilters,
   ProductListResponse,
   ProductResponse,
-  ProductUpdateRequest,
-  ProductUpdateResponse,
+  ProductSaveRequest,
 } from "../features/products/types/product.types";
 
 export const getCategory = async (): Promise<Category[]> => {
@@ -69,14 +68,13 @@ export const getProductById = async (id: string): Promise<ProductResponse> => {
 
   return response.data;
 };
-
 export const updateProduct = async (
   id: string,
-  updateData: ProductUpdateRequest,
-): Promise<ProductUpdateResponse> => {
-  const response = await apiClient.patch<ProductUpdateResponse>(
-    `/Product/${encodeURIComponent(id)}`,
-    updateData,
+  updateData: ProductSaveRequest,
+): Promise<ProductResponse> => {
+  const response = await apiClient.post<ProductResponse>(
+    "/Product/save",
+    { ...updateData, id },
   );
 
   return response.data;
@@ -86,16 +84,18 @@ export const createProduct = async (
   productData: ProductCreateRequest,
 ): Promise<ProductResponse> => {
   const response = await apiClient.post<ProductResponse>(
-    "/Product/",
+    "/Product/save",
     productData,
   );
+
   return response.data;
 };
+
 export const deleteProduct = async (
   id: string,
 ): Promise<ProductDeleteResponse> => {
-  const response = await apiClient.delete<ProductDeleteResponse>(
-    `/Product/${encodeURIComponent(id)}`,
+  const response = await apiClient.post<ProductDeleteResponse>(
+    `/Product/delete/${encodeURIComponent(id)}`,
   );
 
   return response.data;

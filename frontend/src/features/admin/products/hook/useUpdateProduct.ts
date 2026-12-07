@@ -2,15 +2,15 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { message } from "antd";
 import type {
   Product,
-  ProductUpdateRequest,
-  ProductUpdateResponse,
+  ProductSaveRequest,
+  ProductResponse,
 } from "../../../products/types/product.types";
 import { updateProduct } from "../../../../Services/productApi";
 import { productKeys } from "../../../products/product.keys";
 
 type UpdateProductVariables = {
   id: string;
-  updateData: ProductUpdateRequest;
+  updateData: ProductSaveRequest;
 };
 
 type RollbackContext = {
@@ -21,12 +21,12 @@ export const useUpdateProduct = () => {
   const queryClient = useQueryClient();
 
   return useMutation<
-    ProductUpdateResponse,
+    ProductResponse,
     Error,
     UpdateProductVariables,
     RollbackContext
   >({
-    mutationFn: ({ id, updateData }) => updateProduct(id, updateData),
+    mutationFn: ({ id, updateData }) => updateProduct(id,updateData),
 
     onMutate: async ({ id, updateData }) => {
       const queryKey = productKeys.detail(id);

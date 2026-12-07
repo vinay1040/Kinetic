@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SideBar } from "@/components/SideBar";
 import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
-import { Button, Spin } from "antd";
+import { Button } from "antd";
 import { useProduct } from "@/features/products/context/ProductContext";
 import ProductCard from "@/features/products/components/ProductCard";
 import { useCategory } from "@/hooks/products/useCategory";
