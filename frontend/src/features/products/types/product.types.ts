@@ -22,26 +22,20 @@ export interface ProductListResponse {
   totalProducts: number;
   totalPages: number;
 }
-
-export type ProductCreateRequest = Omit<
+export type ProductSaveRequest = Omit<
   Product,
-  "id" | "price" | "rating" | "numberOfRatings"
+  "id" | "price" | "originalPrice" | "rating" | "numberOfRatings"
 > & {
   price: number;
+  originalPrice: number;
   rating: number;
   numberOfRatings: number;
 };
 
-export type ProductUpdateRequest = Partial<
-  Omit<
-    Product,
-    "id" | "price" | "originalPrice" | "rating" | "numberOfRatings"
-  >
-> & {
-  price?: number;
-  originalPrice?: number;
-  rating?: number;
-  numberOfRatings?: number;
+export type ProductCreateRequest = ProductSaveRequest;
+
+export type ProductUpdateRequest = ProductSaveRequest & {
+  id: string;
 };
 
 export interface ProductDeleteResponse {
@@ -68,7 +62,7 @@ export interface ProductFilters {
   sortBy?: ProductSortBy;
   sortOrder?: SortOrder;
 }
-export interface Category{
+export interface Category {
   mainCategory: string;
   subCategory: string[];
 }
