@@ -5,11 +5,11 @@ import {
   Heart,
   Settings,
   LogOut,
-  CircleUser,
 } from "lucide-react";
 
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { Popconfirm } from "antd";
+import { ProfileInitial } from "./profileInitial";
 
 type AccountSidebarProps = {
   onNavigate?: () => void;
@@ -48,10 +48,8 @@ const AccountSidebar = ({ onNavigate }: AccountSidebarProps) => {
   return (
     <aside className="w-full">
       
-      <div className="flex p-3 items-center border rounded-xl gap-3 mb-6 bg-card shadow border-b border-border">
-        <div className="">
-          <CircleUser size={28} />
-        </div>
+      <div className="flex p-3 items-center border rounded-xl gap-3 mb-4 bg-card shadow border-b border-border">
+        <ProfileInitial className="size-12 text-sm"/>
         <div>
           <h2 className="truncate text-lg font-semibold text-foreground">
             {user?.name || "My Account"}

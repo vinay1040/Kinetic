@@ -1,9 +1,11 @@
 import Footer from "@/components/shared/Footer";
 import MobileBottomNav from "@/components/shared/Nav/MobileBottomNav";
 import { NavBar } from "@/components/shared/Nav/NavBar";
-import { Outlet } from "react-router";
+import { Outlet, useLocation } from "react-router";
 
 export const MainLayout = () => {
+  const { pathname } = useLocation();
+  const isAccountPage = pathname.startsWith("/profile")
   return (
     <div className="flex min-h-dvh flex-col">
       <NavBar />
@@ -12,7 +14,7 @@ export const MainLayout = () => {
         <Outlet />
       </main>
 
-      <Footer />
+      {!isAccountPage && <Footer />}
       <MobileBottomNav />
     </div>
   );

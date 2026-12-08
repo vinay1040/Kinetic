@@ -6,6 +6,7 @@ import { SavedAddresses } from "./SavedAddress";
 import { AccountSecurity } from "./AccountSecurity";
 import { SavedAddressesPanel } from "../../addresses/components/SavedAddressPanel";
 import { SecurityPage } from "../../auth/components/SecurityPage";
+import { Back } from "@/components/shared/Back";
 
 export const SettingPage = () => {
   const [activeSection, setActiveSection] = useState<
@@ -14,13 +15,7 @@ export const SettingPage = () => {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold">Account Settings</h1>
-        <p className="mt-1 text-slate-500">
-          Manage your profile, delivery addresses, and account security.
-        </p>
-      </header>
-
+      <Back label="Back"/>
       <div className="overflow-hidden  border-slate-200 bg-white">
         {activeSection === null ? (
           <>

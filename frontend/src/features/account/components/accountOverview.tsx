@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router";
-import { ArrowRight, LogOut, Pencil, ShoppingBag } from "lucide-react";
+import { ArrowRight, LogOut, ShoppingBag } from "lucide-react";
 
 import { useMyOrder } from "@/hooks/orders/useMyOrder";
 
@@ -10,6 +10,8 @@ import { Modal } from "antd";
 import { ProfileForm } from "@/features/auth/components/profile-form";
 import { AccountStatistics } from "./AccountStatistics";
 import { Loader } from "@/components/shared/Loader";
+import AccountProfileHeader from "./accountProfileHeader";
+import AccountQuickLinks from "./accountQuickLinks";
 
 const AccountOverview = () => {
   const {
@@ -25,18 +27,8 @@ const AccountOverview = () => {
         new Date(firstOrder.createdAt).getTime(),
     )
     .slice(0, 3);
-  const { user } = useAuth();
-
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
-  const profileInitials =
-    user?.name
-      ?.split(" ")
-      .filter(Boolean)
-      .map((namePart) => namePart[0])
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() ?? "U";
   const { logout } = useAuth();
   const navigate = useNavigate();
 
@@ -47,28 +39,8 @@ const AccountOverview = () => {
   return (
     <div className="space-y-4">
       {/* Mobile profile header */}
-      <section className="flex flex-col items-center justify-center py-6 text-center md:hidden">
-        <div className="relative">
-          <div className="flex size-24 items-center justify-center rounded-full border-4 border-white bg-[#DAE2FD] text-2xl font-semibold text-[#004AC6] shadow-sm">
-            {profileInitials}
-          </div>
-
-          <button
-            type="button"
-            aria-label="Edit profile"
-            onClick={() => setIsProfileModalOpen(true)}
-            className="absolute bottom-0 right-0 flex size-9 items-center justify-center rounded-full bg-[#004AC6] text-white shadow-md transition-transform active:scale-95"
-          >
-            <Pencil size={16} />
-          </button>
-        </div>
-
-        <h1 className="mt-4 text-2xl font-semibold text-[#0B1C30]">
-          {user?.name || "My Account"}
-        </h1>
-
-        <p className="mt-1 text-sm text-[#434655]">{user?.email}</p>
-      </section>
+      <AccountProfileHeader/>
+      {/* <AccountQuickLinks/> */}
       {/* Account statistics */}
       <AccountStatistics />
 
