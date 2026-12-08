@@ -7,7 +7,7 @@ import ProductCard from "@/features/products/components/ProductCard";
 import { useCategory } from "@/hooks/products/useCategory";
 import { useStoreHook } from "@/hooks/products/useStoreHook";
 import { SortBy } from "./SortBy";
-import KineticLoader from "@/components/shared/loader";
+import { Loader } from "@/components/shared/Loader";
 
 export const DiscoveryView = () => {
   const [isSortOpen, setIsSortOpen] = useState(false);
@@ -181,7 +181,7 @@ export const DiscoveryView = () => {
           {/* Products */}
           <section className="min-w-0">
             {isPending ? (
-              <KineticLoader label="product loading..."/>
+              <Loader label="product loading..." />
             ) : isError ? (
               <div className="flex min-h-80 flex-col items-center justify-center gap-3">
                 <p className="text-sm text-red-600">

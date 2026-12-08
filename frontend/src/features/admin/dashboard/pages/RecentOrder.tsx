@@ -1,4 +1,4 @@
-import { Alert, Button, Skeleton, Table } from "antd";
+import { Alert, Button, Table } from "antd";
 import type { TableColumnsType } from "antd";
 import { ArrowRight } from "lucide-react";
 
@@ -9,6 +9,7 @@ import {
   getOrderStatus,
 } from "@/utils/orderUtils";
 import { useNavigate } from "react-router";
+import { Loader } from "@/components/shared/Loader";
 
 type RecentOrder = {
   id: string;
@@ -120,7 +121,7 @@ const RecentOrders = () => {
 
       <div className="p-4 sm:p-5">
         {isLoading ? (
-          <Skeleton active paragraph={{ rows: 4 }} />
+          <Loader/>
         ) : isError ? (
           <Alert
             type="error"

@@ -1,7 +1,7 @@
 import { Navigate, Outlet } from "react-router";
 import { useAuth, type UserRole } from "@/features/auth/context/AuthContext";
 import { getDefaultRoute } from "./RoutePaths";
-import KineticLoader from "@/components/shared/loader";
+import { Loader } from "@/components/shared/Loader";
 
 type ProtectedRouteProps = {
   allowedRole?: UserRole;
@@ -9,8 +9,8 @@ type ProtectedRouteProps = {
 
 export const ProtectedRoute = ({ allowedRole }: ProtectedRouteProps) => {
   const { user, isAuthenticated, isLoading } = useAuth();
-  if(isLoading){
-    return <KineticLoader label="Loading"/>
+  if (isLoading) {
+    return <Loader label="Loading" />;
   }
   if (!isAuthenticated || !user) {
     return <Navigate to="/login" replace />;

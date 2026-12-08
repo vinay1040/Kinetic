@@ -1,8 +1,9 @@
-import { Alert, Card, Col, Row, Skeleton } from "antd";
+import { Alert, Card, Col, Row } from "antd";
 import { IndianRupee, ShoppingCart, TrendingUp, Users } from "lucide-react";
 
 import { useAdminDashboard } from "@/features/admin/dashboard/hooks/useAdminDashboard";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { Loader } from "@/components/shared/Loader";
 
 const StatisticCard = () => {
   const { data, isLoading, isError, refetch } = useAdminDashboard();
@@ -71,13 +72,7 @@ const StatisticCard = () => {
               </div>
 
               {isLoading ? (
-                <Skeleton
-                  active
-                  title={false}
-                  paragraph={{ rows: 1, width: "75%" }}
-                  className="mt-4"
-                />
-              ) : (
+                <Loader/> ) : (
                 <h2 className="mt-4 whitespace-nowrap text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
                   {stat.value}
                 </h2>

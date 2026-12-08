@@ -4,7 +4,7 @@ interface KineticLoaderProps {
   label?: string;
 }
 
-const KineticLoader = ({ label }: KineticLoaderProps) => {
+export const Loader = ({ label }: KineticLoaderProps) => {
   return (
     <div className="flex flex-col gap-2 min-h-[60vh] items-center justify-center">
       <Spin
@@ -19,5 +19,3 @@ const KineticLoader = ({ label }: KineticLoaderProps) => {
     </div>
   );
 };
-
-export default KineticLoader;

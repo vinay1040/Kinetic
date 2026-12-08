@@ -1,10 +1,11 @@
+import { Loader } from "@/components/shared/Loader";
 import { useAddress } from "@/features/addresses/hooks/useAddress";
 import { useWishlist } from "@/features/wishlist/context/WishlistContext";
 import { useMyOrder } from "@/hooks/orders/useMyOrder";
 import { ArrowRight, Heart, MapPin, ShoppingBag } from "lucide-react";
 import { Link } from "react-router";
 const formatStat = (count: number, isLoading?: boolean, isError?: boolean) => {
-  if (isLoading) return "...";
+  if (isLoading) return <Loader/>;
   if (isError) return "—";
   return count;
 };

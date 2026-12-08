@@ -1,10 +1,5 @@
 import { Link, useNavigate } from "react-router";
-import {
-  ArrowRight,
-  LogOut,
-  Pencil,
-  ShoppingBag,
-} from "lucide-react";
+import { ArrowRight, LogOut, Pencil, ShoppingBag } from "lucide-react";
 
 import { useMyOrder } from "@/hooks/orders/useMyOrder";
 
@@ -14,7 +9,7 @@ import { useState } from "react";
 import { Modal } from "antd";
 import { ProfileForm } from "@/features/auth/components/profile-form";
 import { AccountStatistics } from "./AccountStatistics";
-import KineticLoader from "@/components/shared/loader";
+import { Loader } from "@/components/shared/Loader";
 
 const AccountOverview = () => {
   const {
@@ -75,7 +70,7 @@ const AccountOverview = () => {
         <p className="mt-1 text-sm text-[#434655]">{user?.email}</p>
       </section>
       {/* Account statistics */}
-      <AccountStatistics/>
+      <AccountStatistics />
 
       {/* Recent orders */}
       <section className="overflow-hidden ">
@@ -103,9 +98,7 @@ const AccountOverview = () => {
         {/* Orders content */}
         <div className="space-y-4 flex flex-col gap-4">
           {/* Loading state */}
-          {ordersLoading && (
-            <KineticLoader label="Order Loading"/>
-          )}
+          {ordersLoading && <Loader label="Order Loading" />}
 
           {/* Error state */}
           {ordersError && (

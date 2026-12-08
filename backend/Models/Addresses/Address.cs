@@ -7,7 +7,7 @@ namespace backend.Models.Addresses;
 public class Address
 {
     [BsonId]
-    public ObjectId Id { get; set; } = ObjectId.GenerateNewId();
+    public ObjectId Id { get; set; }
 
     public string Label { get; set; } = "Home";
 
