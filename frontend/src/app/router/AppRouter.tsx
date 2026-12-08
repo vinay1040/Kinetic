@@ -20,6 +20,7 @@ import { GuestRoute } from "./GuestRoute";
 import { RootRoute } from "./RootRoute";
 import { MainLayout } from "@/layouts/MainLayout";
 import { DiscoveryView } from "@/features/shopping/components/DiscoveryView";
+import AdminProduct from "@/features/admin/products/Components/AdminProduct";
 
 export const AppRouter = () => {
   return (
@@ -58,7 +59,7 @@ export const AppRouter = () => {
           <Route index element={<AdminDashboard />} />
           <Route path="orders" element={<AdminOrders />} />
           <Route path="orders/:orderId" element={<AdminOrderDetail />} />
-          <Route path="products" element={<div>Products</div>} />
+          <Route path="products" element={<AdminProduct/>} />
           <Route path="inventry" element={<div>inventory</div>} />
           <Route path="analytics" element={<div>analytics</div>} />
           <Route path="users" element={<div>Users</div>} />

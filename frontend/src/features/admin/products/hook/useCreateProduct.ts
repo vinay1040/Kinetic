@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { message } from "antd";
-import type { ProductCreateRequest } from "../../../products/types/product.types";
+import type { ProductSaveRequest } from "../../../products/types/product.types";
 import { productKeys } from "../../../products/product.keys";
 import { createProduct } from "../../../../Services/productApi";
 
@@ -8,7 +8,7 @@ const useCreateProduct = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (productData: ProductCreateRequest) =>
+    mutationFn: (productData: ProductSaveRequest) =>
       createProduct(productData),
 
     onSuccess: () => {

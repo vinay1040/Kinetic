@@ -26,7 +26,7 @@ export const useUpdateProduct = () => {
     UpdateProductVariables,
     RollbackContext
   >({
-    mutationFn: ({ id, updateData }) => updateProduct(id,updateData),
+    mutationFn: ({ id, updateData }) => updateProduct(id, updateData),
 
     onMutate: async ({ id, updateData }) => {
       const queryKey = productKeys.detail(id);

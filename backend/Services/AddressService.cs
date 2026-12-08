@@ -65,6 +65,7 @@ public class AddressService
         if (string.IsNullOrWhiteSpace(request.Id))
         {
             address = CreateAddress(request);
+            // address.Id = ObjectId.GenerateNewId();
             address.IsDefault = user.Addresses.Count == 0 || request.IsDefault;
 
             if (address.IsDefault)
