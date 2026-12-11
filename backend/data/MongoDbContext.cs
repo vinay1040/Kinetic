@@ -39,6 +39,7 @@ public class MongoDbContext
     public IMongoCollection<Order> Order =>
         _database.GetCollection<Order>("Order");
     public IMongoCollection<InventoryTransaction> InventoryTransaction => _database.GetCollection<InventoryTransaction>("InventoryTransaction");
+    public IMongoCollection<Wishlist> Wishlist => _database.GetCollection<Wishlist>("Wishlist");
     public async Task EnsureIndexesAsync()
     {
         var emailIndex = new CreateIndexModel<User>(
@@ -77,6 +78,15 @@ public class MongoDbContext
                 Unique = true,
             }
         );
+        var wishlistUserIndex = new CreateIndexModel<Wishlist>(
+            Builders<Wishlist>.IndexKeys
+                .Ascending(w => w.UserId),
+            new CreateIndexOptions
+            {
+                Unique = true,
+            }
+        );
+        await Wishlist.Indexes.CreateOneAsync(wishlistUserIndex);
         await Cart.Indexes.CreateOneAsync(cartUserIndex);
         await Users.Indexes.CreateOneAsync(emailIndex);
         await Inventory.Indexes.CreateOneAsync(inventoryProductIndex);

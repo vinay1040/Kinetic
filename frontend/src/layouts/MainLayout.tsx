@@ -7,7 +7,7 @@ export const MainLayout = () => {
   const { pathname } = useLocation();
   const isAccountPage = pathname.startsWith("/profile")
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className=" flex min-h-dvh flex-col">
       <NavBar />
 
       <main className="min-w-0 flex-1 pb-16 md:pb-0">

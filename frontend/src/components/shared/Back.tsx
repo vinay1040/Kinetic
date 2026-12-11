@@ -1,23 +1,29 @@
 import { ArrowLeft } from "lucide-react";
-import React from "react";
 import { useNavigate } from "react-router";
 
-type BackButtonProp = {
+type BackButtonProps = {
   label?: string;
+  fallbackTo?: string;
 };
 
-export const Back = ({ label }: BackButtonProp) => {
+export const Back = ({ label = "Back", fallbackTo }: BackButtonProps) => {
   const navigate = useNavigate();
+  const handleBack = (): void => {
+    if (fallbackTo) {
+      navigate(fallbackTo, { replace: true });
+    } else {
+      navigate(-1);
+    }
+  };
+
   return (
-    <div className=" hover:text-primary text-slate-500 text-sm">
-      <button
-        type="button"
-        onClick={() => navigate(-1)}
-        className="flex items-center gap-2"
-      >
-        <ArrowLeft size={17} />
-        <span className="">{label}</span>
-      </button>{" "}
-    </div>
+    <button
+      type="button"
+      onClick={handleBack}
+      className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-500 transition-colors hover:text-primary"
+    >
+      <ArrowLeft size={17} />
+      <span>{label}</span>
+    </button>
   );
 };

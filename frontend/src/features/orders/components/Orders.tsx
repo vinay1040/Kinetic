@@ -9,7 +9,7 @@ const Orders = () => {
 
   return (
     <div className="space-y-6">
-      <Back label="Back"/>
+      <Back label="Back" fallbackTo="/profile"/>
       {/* Loading */}
       {isLoading && (
         <div className="rounded-xl border bg-white p-8 text-center">

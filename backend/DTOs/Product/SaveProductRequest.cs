@@ -17,9 +17,6 @@ public class SaveProductRequest
     [Required]
     public string SubCategory { get; set; } = string.Empty;
 
-    [Required]
-    public string Category { get; set; } = string.Empty;
-
     [Required, Url]
     public string Thumbnail { get; set; } = string.Empty;
 

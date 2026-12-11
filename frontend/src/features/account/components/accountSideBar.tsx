@@ -46,9 +46,9 @@ const AccountSidebar = ({ onNavigate }: AccountSidebarProps) => {
   const { user, logout } = useAuth();
 
   return (
-    <aside className="w-full">
+    <aside className="w-full bg-card rounded-xl">
       
-      <div className="flex p-3 items-center border rounded-xl gap-3 mb-4 bg-card shadow border-b border-border">
+      <div className="flex p-3 items-center border-b gap-3">
         <ProfileInitial className="size-12 text-sm"/>
         <div>
           <h2 className="truncate text-lg font-semibold text-foreground">
@@ -60,9 +60,7 @@ const AccountSidebar = ({ onNavigate }: AccountSidebarProps) => {
           </p>
         </div>
       </div>
-
-      {/* Account navigation */}
-      <nav className="space-y-1 bg-card rounded-xl px-1 py-3 shadow">
+      <nav className="space-y-1 bg-card rounded-b-xl px-1 py-3 shadow">
         {accountMenuItems.map((item) => {
           const Icon = item.icon;
 

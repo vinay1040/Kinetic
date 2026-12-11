@@ -10,8 +10,7 @@ import { Modal } from "antd";
 import { ProfileForm } from "@/features/auth/components/profile-form";
 import { AccountStatistics } from "./AccountStatistics";
 import { Loader } from "@/components/shared/Loader";
-import AccountProfileHeader from "./accountProfileHeader";
-import AccountQuickLinks from "./accountQuickLinks";
+import { AccountProfileHeader } from "./accountProfileHeader";
 
 const AccountOverview = () => {
   const {
@@ -38,15 +37,11 @@ const AccountOverview = () => {
   };
   return (
     <div className="space-y-4">
-      {/* Mobile profile header */}
       <AccountProfileHeader/>
-      {/* <AccountQuickLinks/> */}
-      {/* Account statistics */}
       <AccountStatistics />
 
       {/* Recent orders */}
       <section className="overflow-hidden ">
-        {/* Section heading */}
         <div className="flex flex-col gap-3 rounded-xl bg-card p-5 mb-2 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
             <h2 className="text-lg font-semibold text-foreground">

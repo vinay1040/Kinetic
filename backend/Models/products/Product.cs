@@ -10,8 +10,6 @@ public class Product
     public string name { get; set; } = string.Empty;
     public string main_category { get; set; } = string.Empty;
     public string sub_category { get; set; } = string.Empty;
-    public string Category { get; set; } = string.Empty;
-
     public string image { get; set; } = string.Empty;
 
     public List<string> images { get; set; } = new();
@@ -21,4 +19,9 @@ public class Product
 
     public int? no_of_ratings { get; set; }
     public string link { get; set; } = string.Empty;
+
+    [BsonRepresentation(BsonType.String)]
+    public ProductStatus status { get; set; } = ProductStatus.Active;
+    public bool IsDeleted { get; set; } = false;
+    public DateTime? DeletedAt { get; set; }
 }

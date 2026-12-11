@@ -46,7 +46,6 @@ const ProductDetail = () => {
     );
   }
 
-  // Error or product not found
   if (isError || !product) {
     return (
       <main className="flex min-h-[70vh] items-center justify-center px-4">
@@ -105,11 +104,9 @@ const ProductDetail = () => {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50/60 px-4 py-6 sm:px-4">
-      <div className="mx-auto max-w-7xl">
-
-        {/* Navigation */}
-        <div className="mb-6 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+    <main className="min-h-screen bg-slate-50/60 px-4 py-2 sm:px-4">
+      <div className="mx-auto w-full max-w-7xl">
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-slate-500">
           <button
             type="button"
             onClick={() => navigate(-1)}
@@ -133,21 +130,21 @@ const ProductDetail = () => {
         </div>
 
         {/* Main product layout */}
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-[48%_52%] lg:gap-2">
 
           {/* Image gallery */}
-          <section className="flex min-w-0 gap-">
+          <section className="flex min-w-0 flex-col gap-1 sm:flex-row">
 
             {/* Thumbnails */}
             {images.length > 1 && (
-              <div className="flex max-h-[500px] shrink-0 flex-col gap-3 overflow-y-auto">
+              <div className="order-2 flex max-w-full shrink-0 gap-2 overflow-x-auto pb-1 sm:order-1 sm:max-h-[min(28rem,60vw)] sm:flex-col sm:gap-3 sm:overflow-x-hidden overflow-y-auto sm:pb-0">
                 {images.map((image, index) => (
                   <button
                     key={image}
                     type="button"
                     onClick={() => setSelectedImage(image)}
                     aria-label={`View product image ${index + 1}`}
-                    className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white p-2 sm:h-20 sm:w-20 ${
+                    className={`h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 bg-white p-1.5 sm:h-20 sm:w-20 sm:p-2 ${
                       activeImage === image
                         ? "border-primary"
                         : "border-slate-200"
@@ -164,7 +161,7 @@ const ProductDetail = () => {
             )}
 
             {/* Main image */}
-            <div className="relative flex aspect-square min-w-0 flex-1 items-center justify-center overflow-hidden rounded-3xl bg-white p-5 sm:p-10">
+            <div className="relative order-1 flex aspect-square min-h-0 min-w-0 sm:max-h-[min(28rem,60vw)] flex-1 items-center justify-center overflow-hidden rounded-2xl bg-white p-2 sm:order-2 sm:rounded-3xl">
 
               {hasDiscount && (
                 <span className="absolute left-5 top-5 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-semibold text-white">
@@ -199,7 +196,7 @@ const ProductDetail = () => {
           </section>
 
           {/* Product information */}
-          <section className="rounded-3xl bg-white p-3 sm:p-4">
+          <section className="min-w-0 rounded-2xl bg-white p-4 sm:rounded-3xl sm:p-6 lg:p-8">
 
             {/* Category and rating */}
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -228,7 +225,7 @@ const ProductDetail = () => {
             </div>
 
             {/* Title */}
-            <h1 className="mt-5 text-2xl font-bold leading-tight text-slate-900 sm:text-2xl">
+            <h1 className="mt-4 break-words text-2xl font-bold leading-tight text-slate-900 sm:mt-5 sm:text-xl">
               {product.title}
             </h1>
 
@@ -240,9 +237,9 @@ const ProductDetail = () => {
             </div>
 
             {/* Pricing */}
-            <div className="mt-8 border-y border-slate-100 py-6">
+            <div className="mt-6 border-y border-slate-100 py-5 sm:mt-3">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-3xl font-bold text-slate-900 sm:text-4xl">
+                <span className="break-words text-2xl font-bold text-slate-900 sm:text-3xl">
                   {formatCurrency(currentPrice)}
                 </span>
 
@@ -262,8 +259,8 @@ const ProductDetail = () => {
             </div>
 
             {/* Quantity */}
-            <div className="mt-7">
-              <p className="mb-3 text-sm font-semibold text-slate-800">
+            <div className="">
+              <p className="mb-2 text-sm font-semibold text-slate-800">
                 Quantity
               </p>
 
@@ -275,7 +272,7 @@ const ProductDetail = () => {
                   onClick={() =>
                     setQuantity((current) => Math.max(1, current - 1))
                   }
-                  className="flex h-11 w-12 items-center justify-center hover:bg-slate-50 disabled:opacity-40"
+                  className="flex h-10 w-12 items-center justify-center hover:bg-slate-50 disabled:opacity-40"
                 >
                   <Minus size={16} />
                 </button>
@@ -299,12 +296,12 @@ const ProductDetail = () => {
             </div>
 
             {/* Purchase buttons */}
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 min-[420px]:flex-row">
               <button
                 type="button"
                 disabled={!hasValidPrice}
                 onClick={handleAddToCart}
-                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
               >
                 <ShoppingBag size={19} />
                 Add to Cart
@@ -314,7 +311,7 @@ const ProductDetail = () => {
                 type="button"
                 onClick={() => toggleWishlist(product)}
                 aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
-                className={`flex h-12 items-center justify-center gap-2 rounded-xl border px-5 text-sm font-semibold ${
+                className={`flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold sm:px-5 ${
                   saved
                     ? "border-red-200 bg-red-50 text-red-500"
                     : "border-slate-200 text-slate-700 hover:border-slate-400"
@@ -366,7 +363,7 @@ const ProductDetail = () => {
         </div>
 
         {/* Product information */}
-        <section className="mt-10 rounded-3xl bg-white p-5 sm:p-8">
+        <section className="mt-6 rounded-2xl bg-white p-4 sm:mt-10 sm:rounded-3xl sm:p-8">
           <h2 className="text-xl font-bold text-slate-900">
             Product Information
           </h2>
@@ -393,12 +390,12 @@ const ProductDetail = () => {
                     : "Not rated",
               },
             ].map((item) => (
-              <div key={item.label} className="rounded-2xl bg-slate-50 p-5">
+              <div key={item.label} className="min-w-0 rounded-2xl bg-slate-50 p-4 sm:p-5">
                 <p className="text-xs font-medium uppercase text-slate-400">
                   {item.label}
                 </p>
 
-                <p className="mt-2 text-sm font-semibold capitalize text-slate-800">
+                <p className="mt-2 break-words text-sm font-semibold capitalize text-slate-800">
                   {item.value}
                 </p>
               </div>

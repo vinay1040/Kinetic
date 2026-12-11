@@ -23,7 +23,6 @@ public class ProductServices
             Title = product.name,
             MainCategory = product.main_category,
             SubCategory = product.sub_category,
-            Category = product.Category,
             Thumbnail = product.image,
             Images = product.images,
             Price = product.discount_price ?? 0m,
@@ -39,8 +38,9 @@ public class ProductServices
         var page = Math.Max(1, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
 
-        var filter = Builders<Product>.Filter.Empty;
-
+        var filter = Builders<Product>.Filter.Ne(
+            p => p.IsDeleted, true
+        );
         if (request.MainCategories?.Count > 0)
             filter &= Builders<Product>.Filter.In(
                 p => p.main_category, request.MainCategories);
@@ -57,8 +57,7 @@ public class ProductServices
             filter &= Builders<Product>.Filter.Or(
                 Builders<Product>.Filter.Regex(p => p.name, search),
                 Builders<Product>.Filter.Regex(p => p.main_category, search),
-                Builders<Product>.Filter.Regex(p => p.sub_category, search),
-                Builders<Product>.Filter.Regex(p => p.Category, search)
+                Builders<Product>.Filter.Regex(p => p.sub_category, search)
             );
         }
 
@@ -183,7 +182,6 @@ public class ProductServices
             name = request.Title,
             main_category = request.MainCategory,
             sub_category = request.SubCategory,
-            Category = request.Category,
             image = request.Thumbnail,
             images = request.Images,
             discount_price = request.Price,
@@ -230,11 +228,14 @@ public class ProductServices
                 Status = ProductDeleteStatus.InvalidId
             };
         }
+        var filter = Builders<Product>.Filter.And(
+            Builders<Product>.Filter.Eq(p => p.id, objectId),
+            Builders<Product>.Filter.Ne(p => p.IsDeleted, true));
 
-        var result = await _context.Products.DeleteOneAsync(
-            p => p.id == objectId);
+        var Update = Builders<Product>.Update.Set(p => p.IsDeleted, true).Set(p => p.DeletedAt, DateTime.UtcNow);
+        var result = await _context.Products.UpdateOneAsync(filter, Update);
 
-        if (result.DeletedCount == 0)
+        if (result.MatchedCount == 0)
         {
             return new ProductDeleteResult
             {

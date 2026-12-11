@@ -1,24 +1,12 @@
-
 import { useState } from "react";
-import { Pencil } from "lucide-react";
 import { Modal } from "antd";
-
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { ProfileForm } from "@/features/auth/components/profile-form";
 import { ProfileInitial } from "./profileInitial";
 
-const AccountProfileHeader = () => {
+export const AccountProfileHeader = () => {
   const { user } = useAuth();
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-
-  const profileInitials =
-    user?.name
-      ?.split(" ")
-      .filter(Boolean)
-      .map((part) => part[0])
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() || "U";
 
   return (
     <>
@@ -43,5 +31,3 @@ const AccountProfileHeader = () => {
     </>
   );
 };
-
-export default AccountProfileHeader;

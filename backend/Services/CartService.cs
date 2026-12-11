@@ -35,7 +35,7 @@ public class CartService
         if (user is null) return null;
 
         var product = await _context.Products
-            .Find(p => p.id == productObjectId)
+            .Find(p => p.id == productObjectId && p.IsDeleted != true)
             .FirstOrDefaultAsync();
 
         if (product is null) return null;

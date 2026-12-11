@@ -16,7 +16,7 @@ const AdminLayout = () => {
           : "lg:grid-cols-[240px_minmax(0,1fr)]"
       } admin-layout`}
     >
-      <aside className="hidden min-h-0 overflow-hidden border-r border-[#E5ECF8] bg-white lg:block">
+      <aside className="hidden min-h-0 overflow-hidden rounded-xl border-r border-[#E5ECF8] bg-white lg:block">
         <AdminSideBar collapsed={collapsed} />
       </aside>
 

@@ -12,10 +12,9 @@ export const SettingPage = () => {
   const [activeSection, setActiveSection] = useState<
     "profile" | "addresses" | "security" | null
   >(null);
-
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <Back label="Back"/>
+      {!activeSection && <Back label="Back" fallbackTo="/profile" />}
       <div className="overflow-hidden  border-slate-200 bg-white">
         {activeSection === null ? (
           <>

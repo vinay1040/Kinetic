@@ -101,7 +101,7 @@ public class OrderService
                 }
 
                 var product = await _context.Products
-                    .Find(session, p => p.id == productId)
+                    .Find(session, p => p.id == productId && p.IsDeleted != true)
                     .FirstOrDefaultAsync();
 
                 if (product is null)

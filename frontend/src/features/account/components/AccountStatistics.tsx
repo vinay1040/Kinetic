@@ -63,13 +63,13 @@ export const AccountStatistics = () => {
           label,
           value,
           description,
-          linkText,
           to,
           icon: Icon,
           className = "",
         }) => (
-          <div
+          <Link
             key={label}
+            to={to}
             className={`rounded-xl border-border bg-card p-2 transition-shadow hover:shadow-sm ${className}`}
           >
             <div className="flex items-center justify-between">
@@ -88,14 +88,9 @@ export const AccountStatistics = () => {
                 </p>
               </div>
 
-              <Link
-                to={to}
-                className="mt-4 flex items-center gap-2 text-sm font-medium text-foreground transition-colors hover:text-brand-accent"
-              >
-                <ArrowRight size={16} />
-              </Link>
+              <ArrowRight size={16} />
             </div>
-          </div>
+          </Link>
         ),
       )}
     </section>
