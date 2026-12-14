@@ -1,19 +1,30 @@
 import { Link } from "react-router";
-import { useWishlist } from "@/features/wishlist/context/WishlistContext";
-import { Heart, Star} from "lucide-react";
+import { Heart, Star } from "lucide-react";
 import { formatCurrency } from "@/utils/formatCurrency";
 import type { Product } from "../types/product.types";
 import { AddToCart } from "./AddToCart";
+import { useAddWishlist } from "@/features/wishlist/hooks/useAddWishlist";
+import { useRemoveWishlist } from "@/features/wishlist/hooks/useRemoveWishlist";
+import { useWishlist } from "@/features/wishlist/hooks/useWishlist";
 
 type ProductCardProps = {
   product: Product;
 };
 
 const ProductCard = ({ product }: ProductCardProps) => {
-  const { isWishlisted, toggleWishlist } = useWishlist();
+  const { data: wishlist } = useWishlist();
+  const addWishlist = useAddWishlist();
+  const removeWishlist = useRemoveWishlist();
 
-  const saved = isWishlisted(product.id);
+  const saved = wishlist?.productIds.includes(product.id) ?? false;
 
+  const handleWishlist = () => {
+    if (saved) {
+      removeWishlist.mutate(product.id);
+    } else {
+      addWishlist.mutate({ productId: product.id });
+    }
+  };
   const hasDiscount =
     product.price !== null &&
     product.originalPrice !== null &&
@@ -57,7 +68,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
           type="button"
           aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={saved}
-          onClick={() => toggleWishlist(product)}
+          onClick={handleWishlist}
           className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:scale-105 hover:text-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
         >
           <Heart

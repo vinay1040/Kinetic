@@ -1,5 +1,4 @@
 
-
 using backend.data;
 using backend.Models;
 using MongoDB.Bson;
@@ -10,50 +9,75 @@ namespace backend.Services;
 public class WishlistService
 {
     private readonly MongoDbContext _context;
+
     public WishlistService(MongoDbContext context)
     {
         _context = context;
     }
+
     public async Task<Wishlist?> GetWishlistAsync(string userId)
     {
-        return await _context.Wishlist.Find(w => w.UserId == userId).FirstOrDefaultAsync();
+        return await _context.Wishlist
+            .Find(w => w.UserId == userId)
+            .FirstOrDefaultAsync();
     }
-    public async Task AddAsync(string userId, string productId)
+
+    public async Task<bool> AddAsync(string userId, string productId)
     {
+        if (!ObjectId.TryParse(productId, out var productObjectId))
+            return false;
+
+        var productExists = await _context.Products
+            .Find(product => product.id == productObjectId)
+            .AnyAsync();
+
+        if (!productExists)
+            return false;
+
         var filter = Builders<Wishlist>.Filter
-            .Eq(wishlist => wishlist.UserId, userId);
+            .Eq(w => w.UserId, userId);
 
         var update = Builders<Wishlist>.Update
-            .AddToSet(wishlist => wishlist.ProductIds, productId)
-            .Set(wishlist => wishlist.UpdatedAt, DateTime.UtcNow)
-            .SetOnInsert(wishlist => wishlist.CreatedAt, DateTime.UtcNow);
+            .AddToSet(w => w.ProductIds, productId)
+            .Set(w => w.UpdatedAt, DateTime.UtcNow)
+            .SetOnInsert(w => w.CreatedAt, DateTime.UtcNow);
 
         await _context.Wishlist.UpdateOneAsync(
             filter,
             update,
             new UpdateOptions { IsUpsert = true }
         );
+
+        return true;
     }
-    public async Task RemoveAsync(string userId, string productId)
+
+    public async Task<bool> RemoveAsync(string userId, string productId)
     {
-        var filter = Builders<Wishlist>.Filter
-            .Eq(wishlist => wishlist.UserId, userId);
+        var filter = Builders<Wishlist>.Filter.And(
+            Builders<Wishlist>.Filter.Eq(w => w.UserId, userId),
+            Builders<Wishlist>.Filter.AnyEq(w => w.ProductIds, productId)
+        );
 
         var update = Builders<Wishlist>.Update
-            .Pull(wishlist => wishlist.ProductIds, productId)
-            .Set(wishlist => wishlist.UpdatedAt, DateTime.UtcNow);
+            .Pull(w => w.ProductIds, productId)
+            .Set(w => w.UpdatedAt, DateTime.UtcNow);
 
-        await _context.Wishlist.UpdateOneAsync(filter, update);
+        var result = await _context.Wishlist.UpdateOneAsync(filter, update);
+
+        return result.MatchedCount > 0;
     }
-    public async Task ClearAsync(string userId)
+
+    public async Task<bool> ClearAsync(string userId)
     {
         var filter = Builders<Wishlist>.Filter
-            .Eq(wishlist => wishlist.UserId, userId);
+            .Eq(w => w.UserId, userId);
 
         var update = Builders<Wishlist>.Update
-            .Set(wishlist => wishlist.ProductIds, new List<string>())
-            .Set(wishlist => wishlist.UpdatedAt, DateTime.UtcNow);
+            .Set(w => w.ProductIds, new List<string>())
+            .Set(w => w.UpdatedAt, DateTime.UtcNow);
 
-        await _context.Wishlist.UpdateOneAsync(filter, update);
+        var result = await _context.Wishlist.UpdateOneAsync(filter, update);
+
+        return result.MatchedCount > 0;
     }
 }

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
@@ -13,16 +12,20 @@ import {
 } from "lucide-react";
 
 import { useCartContext } from "@/features/cart/context/CartContext";
-import { useWishlist } from "@/features/wishlist/context/WishlistContext";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { useProductDetail } from "../../../hooks/products/useProductDetail";
+import { useWishlist } from "@/features/wishlist/hooks/useWishlist";
+import { useRemoveWishlist } from "@/features/wishlist/hooks/useRemoveWishlist";
+import { useAddWishlist } from "@/features/wishlist/hooks/useAddWishlist";
 
 const ProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
   const { addToCart } = useCartContext();
-  const { isWishlisted, toggleWishlist } = useWishlist();
+  const { data: wishlist } = useWishlist();
+  const addWishlist = useAddWishlist();
+  const removeWishlist = useRemoveWishlist();
 
   const [selectedImage, setSelectedImage] = useState("");
   const [quantity, setQuantity] = useState(1);
@@ -94,7 +97,15 @@ const ProductDetail = () => {
     : 0;
 
   // Wishlist
-  const saved = isWishlisted(product.id);
+  const saved = wishlist?.productIds.includes(product.id) ?? false;
+
+  const handleWishlist = () => {
+    if (saved) {
+      removeWishlist.mutate(product.id);
+    } else {
+      addWishlist.mutate({ productId: product.id });
+    }
+  };
 
   // Add to cart
   const handleAddToCart = () => {
@@ -131,10 +142,8 @@ const ProductDetail = () => {
 
         {/* Main product layout */}
         <div className="grid min-w-0 gap-4 lg:grid-cols-[48%_52%] lg:gap-2">
-
           {/* Image gallery */}
           <section className="flex min-w-0 flex-col gap-1 sm:flex-row">
-
             {/* Thumbnails */}
             {images.length > 1 && (
               <div className="order-2 flex max-w-full shrink-0 gap-2 overflow-x-auto pb-1 sm:order-1 sm:max-h-[min(28rem,60vw)] sm:flex-col sm:gap-3 sm:overflow-x-hidden overflow-y-auto sm:pb-0">
@@ -162,7 +171,6 @@ const ProductDetail = () => {
 
             {/* Main image */}
             <div className="relative order-1 flex aspect-square min-h-0 min-w-0 sm:max-h-[min(28rem,60vw)] flex-1 items-center justify-center overflow-hidden rounded-2xl bg-white p-2 sm:order-2 sm:rounded-3xl">
-
               {hasDiscount && (
                 <span className="absolute left-5 top-5 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-semibold text-white">
                   {discountPercentage}% OFF
@@ -171,7 +179,7 @@ const ProductDetail = () => {
 
               <button
                 type="button"
-                onClick={() => toggleWishlist(product)}
+                onClick={() => handleWishlist}
                 aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
                 className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm hover:text-red-500"
               >
@@ -197,15 +205,11 @@ const ProductDetail = () => {
 
           {/* Product information */}
           <section className="min-w-0 rounded-2xl bg-white p-4 sm:rounded-3xl sm:p-6 lg:p-8">
-
             {/* Category and rating */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               {product.rating !== null ? (
                 <div className="flex items-center gap-1.5">
-                  <Star
-                    size={17}
-                    className="fill-amber-400 text-amber-400"
-                  />
+                  <Star size={17} className="fill-amber-400 text-amber-400" />
 
                   <span className="text-sm font-semibold">
                     {product.rating.toFixed(1)}
@@ -213,14 +217,13 @@ const ProductDetail = () => {
 
                   {product.numberOfRatings !== null && (
                     <span className="text-xs text-slate-400">
-                      ({product.numberOfRatings.toLocaleString("en-IN")} ratings)
+                      ({product.numberOfRatings.toLocaleString("en-IN")}{" "}
+                      ratings)
                     </span>
                   )}
                 </div>
               ) : (
-                <span className="text-xs text-slate-400">
-                  Not rated yet
-                </span>
+                <span className="text-xs text-slate-400">Not rated yet</span>
               )}
             </div>
 
@@ -309,7 +312,7 @@ const ProductDetail = () => {
 
               <button
                 type="button"
-                onClick={() => toggleWishlist(product)}
+                onClick={() => addWishlist.isPending || removeWishlist.isPending}
                 aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
                 className={`flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold sm:px-5 ${
                   saved
@@ -317,10 +320,7 @@ const ProductDetail = () => {
                     : "border-slate-200 text-slate-700 hover:border-slate-400"
                 }`}
               >
-                <Heart
-                  size={19}
-                  className={saved ? "fill-red-500" : ""}
-                />
+                <Heart size={19} className={saved ? "fill-red-500" : ""} />
                 <span className="sm:hidden">
                   {saved ? "Saved" : "Wishlist"}
                 </span>
@@ -390,7 +390,10 @@ const ProductDetail = () => {
                     : "Not rated",
               },
             ].map((item) => (
-              <div key={item.label} className="min-w-0 rounded-2xl bg-slate-50 p-4 sm:p-5">
+              <div
+                key={item.label}
+                className="min-w-0 rounded-2xl bg-slate-50 p-4 sm:p-5"
+              >
                 <p className="text-xs font-medium uppercase text-slate-400">
                   {item.label}
                 </p>

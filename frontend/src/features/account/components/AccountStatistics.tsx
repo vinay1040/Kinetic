@@ -1,6 +1,6 @@
 import { Loader } from "@/components/shared/Loader";
 import { useAddress } from "@/features/addresses/hooks/useAddress";
-import { useWishlist } from "@/features/wishlist/context/WishlistContext";
+import { useWishlist } from "@/features/wishlist/hooks/useWishlist";
 import { useMyOrder } from "@/hooks/orders/useMyOrder";
 import { ArrowRight, Heart, MapPin, Settings, ShoppingBag } from "lucide-react";
 import { Link } from "react-router";
@@ -20,7 +20,7 @@ export const AccountStatistics = () => {
     isLoading: addressesLoading,
     isError: addressesError,
   } = useAddress();
-  const { wishlist } = useWishlist();
+  const { data: wishlist } = useWishlist();
   const stats = [
     {
       label: "Orders",
@@ -32,7 +32,7 @@ export const AccountStatistics = () => {
     },
     {
       label: "Wishlist",
-      value: wishlist.length,
+      value: wishlist?.productIds.length ?? 0,
       description: "Saved products",
       linkText: "View wishlist",
       to: "/wishlist",

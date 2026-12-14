@@ -1,25 +1,30 @@
 import { Heart } from "lucide-react";
 
-import { useWishlist } from "@/features/wishlist/context/WishlistContext";
 import type { Product } from "@/features/products/types/product.types";
+import { useAddWishlist } from "../hooks/useAddWishlist";
+import { useRemoveWishlist } from "../hooks/useRemoveWishlist";
+import { useWishlist } from "../hooks/useWishlist";
 
 type AddToWishlistProps = {
   product: Product;
 };
 
 const AddToWishlist = ({ product }: AddToWishlistProps) => {
-  const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
+  // const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
+  const { data:wishlist } = useWishlist();
+  const addWishlist = useAddWishlist();
+  const removeWishlist = useRemoveWishlist();
 
-  const isWishlisted = isInWishlist(product.id);
+  const isWishlisted = wishlist?.productIds.includes(product.id) ?? false;
 
   const handleWishlist = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
 
     if (isWishlisted) {
-      removeFromWishlist(product.id);
+      removeWishlist.mutate(product.id);
     } else {
-      addToWishlist(product);
+      addWishlist.mutate({ productId: product.id });
     }
   };
 
