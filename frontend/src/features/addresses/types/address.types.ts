@@ -26,9 +26,7 @@ export interface AddressRequest {
   isDefault: boolean;
 }
 
-
 export interface AddressFormProps {
-  form: FormInstance<AddressRequest>;
   initialAddress?: Address | null;
   isSaving: boolean;
   onSubmit: (values: AddressRequest) => void;

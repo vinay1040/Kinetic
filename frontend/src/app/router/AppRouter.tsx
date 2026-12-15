@@ -45,9 +45,10 @@ export const AppRouter = () => {
             <Route path="/profile" element={<AccountOverview />} />
             <Route path="/profile/orders" element={<Orders />} />
             <Route path="/profile/orders/:orderId" element={<OrderDetail />} />
+            <Route path="/profile/wishlist" element={<Wishlist/>}/>
             <Route path="/profile/settings" element={<SettingPage />} />
           </Route>
-          <Route path="/wishlist" element={<Wishlist />} />
+          {/* <Route path="/wishlist" element={<Wishlist />} /> */}
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
         </Route>

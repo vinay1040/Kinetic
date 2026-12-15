@@ -28,7 +28,7 @@ public class WishlistService
             return false;
 
         var productExists = await _context.Products
-            .Find(product => product.id == productObjectId)
+            .Find(product => product.id == productObjectId && product.IsDeleted != true)
             .AnyAsync();
 
         if (!productExists)

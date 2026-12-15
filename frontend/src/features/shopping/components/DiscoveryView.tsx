@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { SideBar } from "@/components/SideBar";
 import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "antd";
-import { useProduct } from "@/features/products/context/ProductContext";
 import ProductCard from "@/features/products/components/ProductCard";
 import { useCategory } from "@/hooks/products/useCategory";
 import { useStoreHook } from "@/hooks/products/useStoreHook";
 import { SortBy } from "./SortBy";
 import { Loader } from "@/components/shared/Loader";
+import { useProductFilters } from "@/hooks/products/useProductFilters";
 
 export const DiscoveryView = () => {
   const [isSortOpen, setIsSortOpen] = useState(false);
@@ -15,7 +15,7 @@ export const DiscoveryView = () => {
 
   const sortDropdownRef = useRef<HTMLDivElement>(null);
 
-  const { filters, setFilters } = useProduct();
+  const { filters, setFilters } = useProductFilters();
 
   const { products, page, totalPages, setPage, isPending, isError, refetch } =
     useStoreHook();

@@ -32,27 +32,25 @@ export const NavBar = () => {
           <div className="hidden min-w-0 flex-1 md:block">
             <SearchInput />
           </div>
-          {!isAccountPage && (
-            <nav className="hidden shrink-0 items-center gap-5 lg:flex">
-              {navLinks.map((link) => (
-                <NavLink
-                  key={link.path}
-                  to={link.path}
-                  className={({ isActive }) =>
-                    `text-sm font-medium transition ${
-                      isActive
-                        ? "text-primary"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`
-                  }
-                >
-                  {link.name}
-                </NavLink>
-              ))}
-            </nav>
-          )}
+          <nav className="hidden shrink-0 items-center gap-5 lg:flex">
+            {navLinks.map((link) => (
+              <NavLink
+                key={link.path}
+                to={link.path}
+                className={({ isActive }) =>
+                  `text-sm font-medium transition ${
+                    isActive
+                      ? "text-primary"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`
+                }
+              >
+                {link.name}
+              </NavLink>
+            ))}
+          </nav>
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-            <Link to="/wishlist" aria-label="Wishlist">
+            <Link to="/profile/wishlist" aria-label="Wishlist">
               <Button
                 type="text"
                 shape="circle"

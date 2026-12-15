@@ -1,38 +1,39 @@
+import { useEffect } from "react";
 import { Button, Checkbox, Form, Input } from "antd";
 import type { Address, AddressRequest } from "../types/address.types";
-interface AddressFormProps {
+
+interface AddAddressCardProps {
   initialAddress?: Address | null;
   isSaving: boolean;
   onSubmit: (values: AddressRequest) => void;
   onCancel: () => void;
 }
-export const AddAddressCard = ({
+
+export const AddressForm = ({
   initialAddress,
   isSaving,
   onSubmit,
   onCancel,
-}: AddressFormProps) => {
+}: AddAddressCardProps) => {
   const [form] = Form.useForm<AddressRequest>();
-  const initialValues: AddressRequest = {
-    label: initialAddress?.label ?? "Home",
-    fullName: initialAddress?.fullName ?? "",
-    phone: initialAddress?.phone ?? "",
-    addressLine1: initialAddress?.addressLine1 ?? "",
-    addressLine2: initialAddress?.addressLine2 ?? "",
-    city: initialAddress?.city ?? "",
-    state: initialAddress?.state ?? "",
-    postalCode: initialAddress?.postalCode ?? "",
-    country: initialAddress?.country ?? "India",
-    isDefault: initialAddress?.isDefault ?? false,
-  };
+
+  useEffect(() => {
+    form.setFieldsValue({
+      label: initialAddress?.label ?? "Home",
+      fullName: initialAddress?.fullName ?? "",
+      phone: initialAddress?.phone ?? "",
+      addressLine1: initialAddress?.addressLine1 ?? "",
+      addressLine2: initialAddress?.addressLine2 ?? "",
+      city: initialAddress?.city ?? "",
+      state: initialAddress?.state ?? "",
+      postalCode: initialAddress?.postalCode ?? "",
+      country: initialAddress?.country ?? "India",
+      isDefault: initialAddress?.isDefault ?? false,
+    });
+  }, [form, initialAddress]);
 
   return (
-    <Form
-      form={form}
-      layout="vertical"
-      initialValues={initialValues}
-      onFinish={onSubmit}
-    >
+    <Form form={form} layout="vertical" onFinish={onSubmit}>
       <Form.Item
         name="label"
         label="Address label"

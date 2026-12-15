@@ -6,6 +6,7 @@ import ProductCard from "@/features/products/components/ProductCard";
 import { getProductById } from "@/Services/productApi";
 import { useClearWishlist } from "@/features/wishlist/hooks/useClearWishlist";
 import { useWishlist } from "@/features/wishlist/hooks/useWishlist";
+import { Back } from "@/components/shared/Back";
 
 const Wishlist = () => {
   const { data: wishlist, isLoading } = useWishlist();
@@ -30,7 +31,8 @@ const Wishlist = () => {
 
   if (productIds.length === 0) {
     return (
-      <main className="mx-auto max-w-7xl px-4 py-10">
+      <main className="mx-auto max-w-7xl px-4 py-4">
+        <Back className="lg:hidden"/>
         <div className="mb-8">
           <h1 className="text-3xl font-bold">Wishlist</h1>
           <p className="mt-2 text-gray-500">Products you saved for later.</p>
@@ -55,8 +57,11 @@ const Wishlist = () => {
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-10">
-      <div className="mb-8 flex items-center justify-between">
+    <main className="mx-auto max-w-7xl px-4 py-4">
+      <div>
+        <Back className="lg:hidden"/>
+      </div>
+      <div className="mb-2 flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Wishlist</h1>
           <p className="mt-2 text-gray-500">
@@ -74,7 +79,7 @@ const Wishlist = () => {
         </button>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4">
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}

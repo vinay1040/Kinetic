@@ -1,5 +1,5 @@
 
-import { useProduct } from "@/features/products/context/ProductContext";
+import { useProductFilters } from "@/hooks/products/useProductFilters";
 import { Check } from "lucide-react";
 
 type SortbyProp = {
@@ -11,7 +11,7 @@ export const SortBy = ({
   isSortOpen,
   setIsSortOpen,
 }: SortbyProp) => {
-  const { filters, setFilters } = useProduct();
+  const { filters, setFilters } = useProductFilters();
 
   const sortByValue = [
     ["default", "Default"],

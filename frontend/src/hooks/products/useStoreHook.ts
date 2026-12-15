@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { useProduct } from "../../features/products/context/ProductContext";
 import { useDebounce } from "use-debounce";
 import { useProducts } from "./useProducts";
+import { useProductFilters } from "./useProductFilters";
 
 export const useStoreHook = () => {
-  const { filters } = useProduct();
+  const { filters } = useProductFilters();
   const [page, setPage] = useState(1);
   const pageSize = 40;
 

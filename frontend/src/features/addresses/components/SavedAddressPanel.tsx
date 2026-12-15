@@ -6,22 +6,18 @@ import {
   Empty,
   Form,
   Modal,
-  Popconfirm,
-  Space,
   Spin,
-  Tag,
-  Typography,
   message,
 } from "antd";
-import { MapPin, Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useAddress } from "@/features/addresses/hooks/useAddress";
 import { useAddAddress } from "@/features/addresses/hooks/useAddAddress";
 import { useUpdateAddress } from "@/features/addresses/hooks/useUpdateAddress";
 import { useAddressDelete } from "@/features/addresses/hooks/useAddressDelete";
-import { AddAddressCard } from "./AddAddressCard";
 import type { Address, AddressRequest } from "../types/address.types";
+import { AddressCard } from "./AddressCard";
+import { AddressForm } from "./AddressForm";
 
-const { Text } = Typography;
 
 export const SavedAddressesPanel = () => {
   const [form] = Form.useForm<AddressRequest>();
@@ -174,56 +170,12 @@ export const SavedAddressesPanel = () => {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {addresses.map((address) => (
-            <Card
+            <AddressCard
               key={address.id}
-              title={
-                <Space wrap>
-                  <MapPin size={17} />
-                  <span>{address.label}</span>
-                  {address.isDefault && <Tag color="green">Default</Tag>}
-                </Space>
-              }
-              extra={
-                <Space>
-                  <Button
-                    type="text"
-                    aria-label={`Edit ${address.label} address`}
-                    icon={<Pencil size={16} />}
-                    onClick={() => openEditModal(address)}
-                  />
-                  <Popconfirm
-                    title="Delete this address?"
-                    description="This action cannot be undone."
-                    okText="Delete"
-                    cancelText="Cancel"
-                    okButtonProps={{ danger: true }}
-                    onConfirm={() => void handleDelete(address.id)}
-                  >
-                    <Button
-                      type="text"
-                      danger
-                      aria-label={`Delete ${address.label} address`}
-                      icon={<Trash2 size={16} />}
-                      loading={
-                        deleteAddress.isPending &&
-                        deleteAddress.variables === address.id
-                      }
-                    />
-                  </Popconfirm>
-                </Space>
-              }
-            >
-              <div className="space-y-1">
-                <Text strong>{address.fullName}</Text>
-                <p>{address.phone}</p>
-                <p>{address.addressLine1}</p>
-                {address.addressLine2 && <p>{address.addressLine2}</p>}
-                <p>
-                  {address.city}, {address.state} {address.postalCode}
-                </p>
-                <p>{address.country}</p>
-              </div>
-            </Card>
+              address={address}
+              onEdit={openEditModal}
+              onDelete={handleDelete}
+            />
           ))}
         </div>
       )}
@@ -235,8 +187,8 @@ export const SavedAddressesPanel = () => {
         footer={null}
         destroyOnHidden
       >
-        <AddAddressCard
-          form={form}
+        <AddressForm
+          initialAddress={editingAddress}
           isSaving={isSaving}
           onSubmit={handleSave}
           onCancel={closeModal}

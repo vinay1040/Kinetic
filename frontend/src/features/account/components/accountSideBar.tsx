@@ -30,7 +30,7 @@ const accountMenuItems = [
   },
   {
     label: "Wishlist",
-    path: "/wishlist",
+    path: "/profile/wishlist",
     icon: Heart,
     end: true,
   },

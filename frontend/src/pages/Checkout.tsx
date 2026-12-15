@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { message } from "antd";
@@ -8,19 +9,28 @@ import {
   ShieldCheck,
   ShoppingBag,
   Truck,
+  Plus,
 } from "lucide-react";
 
 import { useAddress } from "@/features/addresses/hooks/useAddress";
+import { useAddAddress } from "@/features/addresses/hooks/useAddAddress";
+import { AddressCard } from "@/features/addresses/components/AddressCard";
+import type { AddressRequest } from "@/features/addresses/types/address.types";
+
 import { useCreateOrder } from "@/hooks/orders/useCreateOrder";
 import { useCartContext } from "@/features/cart/context/CartContext";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { Back } from "@/components/shared/Back";
+import { AddressModal } from "@/features/addresses/components/AddressModel";
 
 const Checkout = () => {
   const [selectedAddressId, setSelectedAddressId] = useState("");
+  const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
 
   const navigate = useNavigate();
 
-  const { cart, loading: cartLoading, error: cartError } = useCartContext();
+  const { cart, loading: cartLoading, error: cartError } =
+    useCartContext();
 
   const {
     data: addresses = [],
@@ -28,32 +38,61 @@ const Checkout = () => {
     isError: addressesError,
   } = useAddress();
 
+  const addAddress = useAddAddress();
   const createOrder = useCreateOrder();
 
-  // Automatically select the default address.
+  // Select the default address, or the first address.
   useEffect(() => {
     if (selectedAddressId || addresses.length === 0) return;
 
-    const defaultAddress = addresses.find((address) => address.isDefault);
+    const defaultAddress = addresses.find(
+      (address) => address.isDefault,
+    );
 
     setSelectedAddressId(defaultAddress?.id ?? addresses[0].id);
   }, [addresses, selectedAddressId]);
 
-  // Check whether any cart product has an unavailable price.
-  const hasUnavailablePrice = cart.some((item) => item.product.price === null);
+  // Add a new address.
+  const handleAddAddress = async (values: AddressRequest) => {
+    const request: AddressRequest = {
+      ...values,
+      label: values.label.trim(),
+      fullName: values.fullName.trim(),
+      phone: values.phone.trim(),
+      addressLine1: values.addressLine1.trim(),
+      addressLine2: values.addressLine2.trim(),
+      city: values.city.trim(),
+      state: values.state.trim(),
+      postalCode: values.postalCode.trim(),
+      country: values.country.trim(),
+    };
 
-  // Calculate the estimated subtotal.
+    try {
+      const newAddress = await addAddress.mutateAsync(request);
+
+      setSelectedAddressId(newAddress.id);
+      setIsAddressModalOpen(false);
+
+      message.success("Address added successfully.");
+    } catch {
+      message.error("Could not save the address. Please try again.");
+    }
+  };
+
+  const hasUnavailablePrice = cart.some(
+    (item) => item.product.price === null,
+  );
+
   const subtotal = cart.reduce(
-    (total, item) => total + (item.product.price ?? 0) * item.quantity,
+    (total, item) =>
+      total + (item.product.price ?? 0) * item.quantity,
     0,
   );
 
-  // Current backend rules:
-  // ShippingCost = 0
-  // Total = subtotal
   const shipping = 0;
   const total = subtotal + shipping;
 
+  // Place order.
   const handlePlaceOrder = async () => {
     if (!selectedAddressId) {
       message.warning("Please select a shipping address.");
@@ -156,23 +195,17 @@ const Checkout = () => {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50/60 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-slate-50/60 px-4 py-3 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         {/* Header */}
-        <div className="mb-8">
-          <Link
-            to="/cart"
-            className="mb-5 inline-flex items-center gap-2 text-sm text-slate-500 transition hover:text-primary"
-          >
-            <ArrowLeft size={16} />
-            Back to Cart
-          </Link>
+        <div className="mb-3">
+          <Back />
 
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">
             Checkout
           </h1>
 
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500">
             Confirm your delivery address and review your order.
           </p>
         </div>
@@ -182,19 +215,31 @@ const Checkout = () => {
           <div className="space-y-6">
             {/* Shipping Address */}
             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-                  <MapPin size={19} />
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                    <MapPin size={19} />
+                  </div>
+
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">
+                      Shipping Address
+                    </h2>
+
+                    <p className="text-xs text-slate-500">
+                      Where should we deliver your order?
+                    </p>
+                  </div>
                 </div>
 
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900">
-                    Shipping Address
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Where should we deliver your order?
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsAddressModalOpen(true)}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+                >
+                  <Plus size={16} />
+                  Add New Address
+                </button>
               </div>
 
               {addresses.length === 0 ? (
@@ -208,72 +253,17 @@ const Checkout = () => {
                   <p className="mt-1 text-sm text-slate-500">
                     Add a delivery address before placing your order.
                   </p>
-
-                  <Link
-                    to="/profile/settings"
-                    className="mt-4 inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white"
-                  >
-                    Add Address
-                  </Link>
                 </div>
               ) : (
                 <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                  {addresses.map((address) => {
-                    const selected = selectedAddressId === address.id;
-
-                    return (
-                      <label
-                        key={address.id}
-                        className={`relative flex cursor-pointer gap-3 rounded-xl border p-4 transition ${
-                          selected
-                            ? "border-primary bg-blue-50/40 ring-1 ring-primary"
-                            : "border-slate-200 hover:border-slate-400"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="shippingAddress"
-                          value={address.id}
-                          checked={selected}
-                          onChange={() => setSelectedAddressId(address.id)}
-                          className="mt-1 accent-current"
-                        />
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-slate-900">
-                              {address.label}
-                            </span>
-
-                            {address.isDefault && (
-                              <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold text-green-700">
-                                DEFAULT
-                              </span>
-                            )}
-                          </div>
-
-                          <p className="mt-2 text-sm font-medium text-slate-800">
-                            {address.fullName}
-                          </p>
-
-                          <p className="mt-1 text-sm leading-5 text-slate-500">
-                            {address.addressLine1}
-                            {address.addressLine2
-                              ? `, ${address.addressLine2}`
-                              : ""}
-                          </p>
-
-                          <p className="text-sm text-slate-500">
-                            {address.city}, {address.state} {address.postalCode}
-                          </p>
-
-                          <p className="mt-2 text-xs text-slate-500">
-                            {address.country} · {address.phone}
-                          </p>
-                        </div>
-                      </label>
-                    );
-                  })}
+                  {addresses.map((address) => (
+                    <AddressCard
+                      key={address.id}
+                      address={address}
+                      selected={selectedAddressId === address.id}
+                      onSelect={setSelectedAddressId}
+                    />
+                  ))}
                 </div>
               )}
             </section>
@@ -290,6 +280,7 @@ const Checkout = () => {
                     <h2 className="text-lg font-bold text-slate-900">
                       Order Items
                     </h2>
+
                     <p className="text-xs text-slate-500">
                       {cart.length} products in your cart
                     </p>
@@ -343,7 +334,9 @@ const Checkout = () => {
 
           {/* Right Column - Summary */}
           <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:sticky lg:top-6">
-            <h2 className="text-xl font-bold text-slate-900">Order Summary</h2>
+            <h2 className="text-xl font-bold text-slate-900">
+              Order Summary
+            </h2>
 
             <div className="mt-6 space-y-4">
               <div className="flex justify-between text-sm">
@@ -402,7 +395,9 @@ const Checkout = () => {
               >
                 <ShoppingBag size={18} />
 
-                {createOrder.isPending ? "Placing Order..." : "Place Order"}
+                {createOrder.isPending
+                  ? "Placing Order..."
+                  : "Place Order"}
               </button>
 
               <Link
@@ -425,6 +420,12 @@ const Checkout = () => {
           </aside>
         </div>
       </div>
+      <AddressModal
+        open={isAddressModalOpen}
+        isSaving={addAddress.isPending}
+        onSubmit={handleAddAddress}
+        onCancel={() => setIsAddressModalOpen(false)}
+      />
     </main>
   );
 };

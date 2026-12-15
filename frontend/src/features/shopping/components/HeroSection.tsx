@@ -4,19 +4,19 @@ import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import { useCategory } from "@/hooks/products/useCategory";
-import { useProduct } from "@/features/products/context/ProductContext";
 
 import heroImg from "@/assets/heroImg.png";
 import workstation from "@/assets/workstation.png";
 import headphones from "@/assets/headphones.png";
 import smartHome from "@/assets/smarthome.png";
 import smartwatch from "@/assets/watch.png";
+import { useProductFilters } from "@/hooks/products/useProductFilters";
 
 export const HeroSection = () => {
   const [activeIndex, setActiveIndex] = useState(0);
 
   const navigate = useNavigate();
-  const { setFilters } = useProduct();
+  const { setFilters } = useProductFilters();
   const { data: categories = [] } = useCategory();
 
   const featuredCategories = categories
