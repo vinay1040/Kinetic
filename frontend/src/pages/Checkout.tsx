@@ -195,9 +195,9 @@ const Checkout = () => {
           </p>
         </div>
 
-        <div className="grid items-start gap-2 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:gap-8">
+        <div className="grid mt-5 items-start gap-2 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:gap-8">
           {/* Left Column */}
-          <div className="space-y-2">
+          <div className="space-y-7">
             {/* Shipping Address */}
             <section className="">
               <div className="flex items-center justify-between gap-3">
@@ -254,7 +254,7 @@ const Checkout = () => {
             </section>
 
             {/* Order Items */}
-            <section className="sm:p-7">
+            <section className="">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
