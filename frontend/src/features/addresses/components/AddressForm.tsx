@@ -33,7 +33,13 @@ export const AddressForm = ({
   }, [form, initialAddress]);
 
   return (
-    <Form form={form} layout="vertical" onFinish={onSubmit}>
+    <Form
+      form={form}
+      layout="vertical"
+      onFinish={onSubmit}
+      className="grid grid-cols-1 gap-x-4 sm:grid-cols-2"
+    >
+      {" "}
       <Form.Item
         name="label"
         label="Address label"
@@ -41,7 +47,6 @@ export const AddressForm = ({
       >
         <Input placeholder="Home, Work, etc." />
       </Form.Item>
-
       <Form.Item
         name="fullName"
         label="Full name"
@@ -55,7 +60,6 @@ export const AddressForm = ({
       >
         <Input autoComplete="name" placeholder="Recipient name" />
       </Form.Item>
-
       <Form.Item
         name="phone"
         label="Phone number"
@@ -65,7 +69,6 @@ export const AddressForm = ({
       >
         <Input autoComplete="tel" placeholder="Phone number" />
       </Form.Item>
-
       <Form.Item
         name="addressLine1"
         label="Address line 1"
@@ -75,11 +78,9 @@ export const AddressForm = ({
       >
         <Input placeholder="House number, street, area" />
       </Form.Item>
-
       <Form.Item name="addressLine2" label="Address line 2">
         <Input placeholder="Apartment, landmark (optional)" />
       </Form.Item>
-
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
         <Form.Item
           name="city"
@@ -125,11 +126,9 @@ export const AddressForm = ({
           <Input autoComplete="country-name" />
         </Form.Item>
       </div>
-
       <Form.Item name="isDefault" valuePropName="checked">
         <Checkbox>Set as default address</Checkbox>
       </Form.Item>
-
       <div className="flex justify-end gap-3">
         <Button onClick={onCancel} disabled={isSaving}>
           Cancel
