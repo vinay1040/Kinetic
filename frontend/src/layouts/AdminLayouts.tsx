@@ -10,7 +10,7 @@ const AdminLayout = () => {
 
   return (
     <div
-      className={`grid h-dvh grid-cols-1 overflow-hidden bg-[#F8FAFC] transition-[grid-template-columns] duration-200 ${
+      className={`grid h-dvh grid-cols-1 overflow-hidden transition-[grid-template-columns] duration-200 ${
         collapsed
           ? "lg:grid-cols-[72px_minmax(0,1fr)]"
           : "lg:grid-cols-[240px_minmax(0,1fr)]"

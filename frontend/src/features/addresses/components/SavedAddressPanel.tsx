@@ -183,7 +183,7 @@ export const SavedAddressesPanel = () => {
       <Modal
         title={editingAddress ? "Edit address" : "Add address"}
         open={isModalOpen}
-        width={850}
+        width="min(850px, calc(100vw - 24px))"
         onCancel={closeModal}
         footer={null}
         destroyOnHidden

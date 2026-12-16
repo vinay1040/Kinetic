@@ -6,22 +6,22 @@ namespace backend.Models.Products;
 public class Product
 {
     [BsonId]
-    public ObjectId id { get; set; }
-    public string name { get; set; } = string.Empty;
-    public string main_category { get; set; } = string.Empty;
-    public string sub_category { get; set; } = string.Empty;
-    public string image { get; set; } = string.Empty;
+    public ObjectId Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string MainCategory { get; set; } = string.Empty;
+    public string SubCategory { get; set; } = string.Empty;
+    public string Image { get; set; } = string.Empty;
 
-    public List<string> images { get; set; } = new();
-    public decimal? discount_price { get; set; }
-    public decimal? actual_price { get; set; }
-    public double? ratings { get; set; }
+    public List<string> Images { get; set; } = new();
+    public decimal? DiscountPrice { get; set; }
+    public decimal? ActualPrice { get; set; }
+    public double? Ratings { get; set; }
 
-    public int? no_of_ratings { get; set; }
-    public string link { get; set; } = string.Empty;
+    public int? NumberOfRatings { get; set; }
+    public string Link { get; set; } = string.Empty;
 
     [BsonRepresentation(BsonType.String)]
-    public ProductStatus status { get; set; } = ProductStatus.Active;
+    public ProductStatus Status { get; set; } = ProductStatus.Active;
     public bool IsDeleted { get; set; } = false;
     public DateTime? DeletedAt { get; set; }
 }

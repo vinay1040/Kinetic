@@ -19,17 +19,17 @@ public class ProductServices
     {
         return new ProductResponse
         {
-            Id = product.id.ToString(),
-            Title = product.name,
-            MainCategory = product.main_category,
-            SubCategory = product.sub_category,
-            Thumbnail = product.image,
-            Images = product.images,
-            Price = product.discount_price ?? 0m,
-            OriginalPrice = product.actual_price ?? 0m,
-            Rating = product.ratings,
-            NumberOfRatings = product.no_of_ratings,
-            ExternalUrl = product.link
+            Id = product.Id.ToString(),
+            Title = product.Name,
+            MainCategory = product.MainCategory,
+            SubCategory = product.SubCategory,
+            Thumbnail = product.Image,
+            Images = product.Images,
+            Price = product.DiscountPrice ?? 0m,
+            OriginalPrice = product.ActualPrice ?? 0m,
+            Rating = product.Ratings,
+            NumberOfRatings = product.NumberOfRatings,
+            ExternalUrl = product.Link
         };
     }
 
@@ -43,11 +43,11 @@ public class ProductServices
         );
         if (request.MainCategories?.Count > 0)
             filter &= Builders<Product>.Filter.In(
-                p => p.main_category, request.MainCategories);
+                p => p.MainCategory, request.MainCategories);
 
         if (request.Categories?.Count > 0)
             filter &= Builders<Product>.Filter.In(
-                p => p.sub_category, request.Categories);
+                p => p.SubCategory, request.Categories);
 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
@@ -55,43 +55,43 @@ public class ProductServices
                 Regex.Escape(request.Search.Trim()), "i");
 
             filter &= Builders<Product>.Filter.Or(
-                Builders<Product>.Filter.Regex(p => p.name, search),
-                Builders<Product>.Filter.Regex(p => p.main_category, search),
-                Builders<Product>.Filter.Regex(p => p.sub_category, search)
+                Builders<Product>.Filter.Regex(p => p.Name, search),
+                Builders<Product>.Filter.Regex(p => p.MainCategory, search),
+                Builders<Product>.Filter.Regex(p => p.SubCategory, search)
             );
         }
 
         if (request.MinPrice.HasValue)
             filter &= Builders<Product>.Filter.Gte(
-                p => p.discount_price, request.MinPrice.Value);
+                p => p.DiscountPrice, request.MinPrice.Value);
 
         if (request.MaxPrice.HasValue)
             filter &= Builders<Product>.Filter.Lte(
-                p => p.discount_price, request.MaxPrice.Value);
+                p => p.DiscountPrice, request.MaxPrice.Value);
 
         if (request.MinRating.HasValue)
             filter &= Builders<Product>.Filter.Gte(
-                p => p.ratings, request.MinRating.Value);
+                p => p.Ratings, request.MinRating.Value);
 
         var sortOrder = request.SortOrder?.ToLowerInvariant();
 
         var sort = request.SortBy?.ToLowerInvariant() switch
         {
             "price" => sortOrder == "desc"
-                ? Builders<Product>.Sort.Descending(p => p.discount_price)
-                : Builders<Product>.Sort.Ascending(p => p.discount_price),
+                ? Builders<Product>.Sort.Descending(p => p.DiscountPrice)
+                : Builders<Product>.Sort.Ascending(p => p.DiscountPrice),
 
             "rating" => sortOrder == "asc"
-                ? Builders<Product>.Sort.Ascending(p => p.ratings)
-                : Builders<Product>.Sort.Descending(p => p.ratings),
+                ? Builders<Product>.Sort.Ascending(p => p.Ratings)
+                : Builders<Product>.Sort.Descending(p => p.Ratings),
 
             "title" => sortOrder == "desc"
-                ? Builders<Product>.Sort.Descending(p => p.name)
-                : Builders<Product>.Sort.Ascending(p => p.name),
+                ? Builders<Product>.Sort.Descending(p => p.Name)
+                : Builders<Product>.Sort.Ascending(p => p.Name),
 
             _ => sortOrder == "desc"
-                ? Builders<Product>.Sort.Descending(p => p.id)
-                : Builders<Product>.Sort.Ascending(p => p.id)
+                ? Builders<Product>.Sort.Descending(p => p.Id)
+                : Builders<Product>.Sort.Ascending(p => p.Id)
         };
 
         var totalProducts = await _context.Products.CountDocumentsAsync(filter);
@@ -129,7 +129,7 @@ public class ProductServices
         }
 
         var product = await _context.Products
-            .Find(p => p.id == objectId)
+            .Find(p => p.Id == objectId)
             .FirstOrDefaultAsync();
 
         if (product is null)
@@ -154,21 +154,21 @@ public class ProductServices
             .Find(_ => true)
             .Project(p => new
             {
-                p.main_category,
-                p.sub_category
+                p.MainCategory,
+                p.SubCategory
             })
             .ToListAsync();
 
         return [.. categories
             .Where(p =>
-                !string.IsNullOrWhiteSpace(p.main_category) &&
-                !string.IsNullOrWhiteSpace(p.sub_category))
-            .GroupBy(p => p.main_category)
+                !string.IsNullOrWhiteSpace(p.MainCategory) &&
+                !string.IsNullOrWhiteSpace(p.SubCategory))
+            .GroupBy(p => p.MainCategory)
             .Select(group => new CategoryResponce
             {
                 MainCategory = group.Key,
                 SubCategory = [.. group
-                    .Select(x => x.sub_category)
+                    .Select(x => x.SubCategory)
                     .Distinct()
                     .OrderBy(x => x)]
             })
@@ -179,16 +179,16 @@ public class ProductServices
     {
         var product = new Product
         {
-            name = request.Title,
-            main_category = request.MainCategory,
-            sub_category = request.SubCategory,
-            image = request.Thumbnail,
-            images = request.Images,
-            discount_price = request.Price,
-            actual_price = request.OriginalPrice,
-            ratings = request.Rating,
-            no_of_ratings = request.NumberOfRatings,
-            link = request.ExternalUrl
+            Name = request.Title,
+            MainCategory = request.MainCategory,
+            SubCategory = request.SubCategory,
+            Image = request.Thumbnail,
+            Images = request.Images,
+            DiscountPrice = request.Price,
+            ActualPrice = request.OriginalPrice,
+            Ratings = request.Rating,
+            NumberOfRatings = request.NumberOfRatings,
+            Link = request.ExternalUrl
         };
         if (string.IsNullOrWhiteSpace(request.Id))
         {
@@ -204,10 +204,10 @@ public class ProductServices
                 };
             }
 
-            product.id = objectId;
+            product.Id = objectId;
 
             await _context.Products.ReplaceOneAsync(
-                p => p.id == objectId,
+                p => p.Id == objectId,
                 product,
                 new ReplaceOptions { IsUpsert = true }
             );
@@ -229,7 +229,7 @@ public class ProductServices
             };
         }
         var filter = Builders<Product>.Filter.And(
-            Builders<Product>.Filter.Eq(p => p.id, objectId),
+            Builders<Product>.Filter.Eq(p => p.Id, objectId),
             Builders<Product>.Filter.Ne(p => p.IsDeleted, true));
 
         var Update = Builders<Product>.Update.Set(p => p.IsDeleted, true).Set(p => p.DeletedAt, DateTime.UtcNow);

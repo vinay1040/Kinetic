@@ -38,62 +38,48 @@ export const AddressForm = ({
       form={form}
       layout="vertical"
       onFinish={onSubmit}
-      className="w-full space-y-6"
+      size="middle"
+      className="
+        address-form
+        grid grid-cols-1 gap-x-8 gap-y-2
+        lg:grid-cols-2
+        [&_.ant-form-item]:mb-3
+        [&_.ant-form-item-label]:pb-1
+      "
     >
       {/* Contact Information */}
-      <section className="space-y-4">
-        <div>
-          <h3 className="text-base font-semibold text-gray-900">
-            Contact information
-          </h3>
-          <p className="text-sm text-gray-500">
-            Details of the person receiving the order.
-          </p>
-        </div>
+      <section className="space-y-2 lg:col-start-1 lg:row-start-1">
+        <Form.Item
+          name="fullName"
+          label="Full name"
+          rules={[
+            {
+              required: true,
+              whitespace: true,
+              message: "Enter the recipient's name",
+            },
+          ]}
+        >
+          <Input autoComplete="name" placeholder="Recipient name" />
+        </Form.Item>
 
-        <div className="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
-          <Form.Item
-            name="fullName"
-            label="Full name"
-            rules={[
-              {
-                required: true,
-                whitespace: true,
-                message: "Enter the recipient's name",
-              },
-            ]}
-          >
-            <Input autoComplete="name" placeholder="Recipient name" />
-          </Form.Item>
-
-          <Form.Item
-            name="phone"
-            label="Phone number"
-            rules={[
-              {
-                required: true,
-                whitespace: true,
-                message: "Enter a phone number",
-              },
-            ]}
-          >
-            <Input autoComplete="tel" placeholder="Phone number" />
-          </Form.Item>
-        </div>
+        <Form.Item
+          name="phone"
+          label="Phone number"
+          rules={[
+            {
+              required: true,
+              whitespace: true,
+              message: "Enter a phone number",
+            },
+          ]}
+        >
+          <Input autoComplete="tel" placeholder="Phone number" />
+        </Form.Item>
       </section>
 
-      <div className="border-t border-gray-200" />
-
       {/* Delivery Address */}
-      <section className="space-y-4">
-        <div>
-          <h3 className="text-base font-semibold text-gray-900">
-            Delivery address
-          </h3>
-          <p className="text-sm text-gray-500">
-            Enter the complete address where your order should be delivered.
-          </p>
-        </div>
+      <section className="space-y-2 lg:col-start-2 lg:row-span-2 lg:row-start-1">
 
         <Form.Item
           name="addressLine1"
@@ -113,7 +99,7 @@ export const AddressForm = ({
           <Input placeholder="Apartment, landmark (optional)" />
         </Form.Item>
 
-        <div className="grid grid-cols-1 gap-x-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <Form.Item
             name="city"
             label="City"
@@ -160,47 +146,35 @@ export const AddressForm = ({
         </div>
       </section>
 
-      <div className="border-t border-gray-200" />
-
       {/* Address Preferences */}
-      <section className="space-y-4">
-        <div>
-          <h3 className="text-base font-semibold text-gray-900">
-            Address preferences
-          </h3>
-          <p className="text-sm text-gray-500">
-            Organize and manage your saved address.
-          </p>
-        </div>
+      <section className="space-y-2 lg:col-start-1 lg:row-start-2">
+        <Form.Item
+          name="label"
+          label="Address label"
+          rules={[
+            { required: true, whitespace: true, message: "Enter a label" },
+          ]}
+        >
+          <Input placeholder="Home, Work, etc." />
+        </Form.Item>
 
-        <div className="grid grid-cols-1 items-end gap-x-5 sm:grid-cols-2">
-          <Form.Item
-            name="label"
-            label="Address label"
-            rules={[
-              { required: true, whitespace: true, message: "Enter a label" },
-            ]}
-          >
-            <Input placeholder="Home, Work, etc." />
-          </Form.Item>
-
-          <Form.Item
-            name="isDefault"
-            valuePropName="checked"
-            className="sm:pb-1"
-          >
-            <Checkbox>Set as default address</Checkbox>
-          </Form.Item>
-        </div>
+        <Form.Item name="isDefault" valuePropName="checked">
+          <Checkbox>Set as default address</Checkbox>
+        </Form.Item>
       </section>
 
       {/* Actions */}
-      <div className="flex justify-end gap-3 border-t border-gray-200 pt-5">
+      <div className="flex flex-col-reverse gap-2 border-t border-gray-200 pt-4 sm:flex-row sm:justify-end sm:gap-3 lg:col-span-2">
         <Button onClick={onCancel} disabled={isSaving}>
           Cancel
         </Button>
 
-        <Button type="primary" htmlType="submit" loading={isSaving}>
+        <Button
+          type="primary"
+          htmlType="submit"
+          loading={isSaving}
+          className="w-full sm:w-auto"
+        >
           {initialAddress ? "Save changes" : "Add address"}
         </Button>
       </div>

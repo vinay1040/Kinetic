@@ -14,14 +14,14 @@ const QuantitySelector = ({
       <button
         onClick={onDecrease}
         disabled={quantity === 1}
-        className="rounded border px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
+        className="rounded px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
       >
         -
       </button>
 
       <span className="min-w-5 text-center">{quantity}</span>
 
-      <button onClick={onIncrease} className="rounded border px-3 py-1">
+      <button onClick={onIncrease} className="rounded px-3 py-1">
         +
       </button>
     </div>

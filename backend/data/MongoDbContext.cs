@@ -1,4 +1,3 @@
-
 using MongoDB.Driver;
 using backend.Models;
 using backend.Configuration;
@@ -18,9 +17,7 @@ public class MongoDbContext
         _client = new MongoClient(settings.ConnectionString);
         _database = _client.GetDatabase(settings.DatabaseName);
     }
-
     public IMongoClient Client => _client;
-
     public IMongoCollection<User> Users =>
         _database.GetCollection<User>("Users");
 
@@ -32,10 +29,8 @@ public class MongoDbContext
 
     public IMongoCollection<RefreshToken> RefreshTokens =>
         _database.GetCollection<RefreshToken>("RefreshTokens");
-
     public IMongoCollection<Cart> Cart =>
         _database.GetCollection<Cart>("Cart");
-
     public IMongoCollection<Order> Order =>
         _database.GetCollection<Order>("Order");
     public IMongoCollection<InventoryTransaction> InventoryTransaction => _database.GetCollection<InventoryTransaction>("InventoryTransaction");

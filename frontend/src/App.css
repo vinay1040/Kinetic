@@ -141,6 +141,10 @@ body {
   min-width: 0;
   overflow-x: clip;
 }
+
+.address-form .ant-form-item {
+  margin-bottom: 12px;
+}
 /* Hide scrollbars throughout AdminLayout */
 .admin-layout,
 .admin-layout * {

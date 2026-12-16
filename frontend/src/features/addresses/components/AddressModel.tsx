@@ -18,6 +18,7 @@ export const AddressModal = ({
   return (
     <Modal
       title="Add New Address"
+      width="min(680px, calc(100vw - 24px))"
       open={open}
       onCancel={onCancel}
       footer={null}

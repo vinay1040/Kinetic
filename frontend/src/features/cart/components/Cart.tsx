@@ -5,6 +5,7 @@ import CartItem from "@/features/cart/components/CartItems";
 import CartSummary from "@/features/cart/components/CartSummary";
 import EmptyCart from "@/features/cart/components/EmptyCart";
 import { useCartContext } from "@/features/cart/context/CartContext";
+import { Back } from "@/components/shared/Back";
 
 const Cart = () => {
   const { cart, clearCart, loading, error, retry } = useCartContext();
@@ -46,7 +47,8 @@ const Cart = () => {
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-10 bg-blue-10">
+    <main className="mx-auto max-w-7xl px-8 py-2 bg-blue-10">
+      <Back/>
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Your Cart</h1>
@@ -66,19 +68,13 @@ const Cart = () => {
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-        <div className="rounded-xl px-5 bg-blue-50">
+        <div className="">
           {cart.map((item) => (
             <CartItem key={item.product.id} item={item} />
           ))}
         </div>
 
         <CartSummary />
-      </div>
-
-      <div className="mt-6">
-        <Link to="/store" className="text-sm font-medium underline">
-          ← Continue Shopping
-        </Link>
       </div>
     </main>
   );

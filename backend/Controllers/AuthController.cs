@@ -206,7 +206,6 @@ public class AuthController : ControllerBase
 
         if (string.IsNullOrWhiteSpace(userId))
             return Unauthorized();
-
         try
         {
             var changed = await _authService.ChangePasswordAsync(

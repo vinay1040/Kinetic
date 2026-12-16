@@ -1,5 +1,6 @@
 
 using System.ComponentModel.DataAnnotations;
+using backend.Models.Products;
 
 namespace backend.DTOs.Products;
 
@@ -33,7 +34,7 @@ public class SaveProductRequest
 
     [Range(0, int.MaxValue)]
     public int NumberOfRatings { get; set; }
-
+    public ProductStatus? Status { get; set; }
     [Url]
     public string ExternalUrl { get; set; } = string.Empty;
 }

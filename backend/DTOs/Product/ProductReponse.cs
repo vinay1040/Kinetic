@@ -1,3 +1,5 @@
+using backend.Models.Products;
+
 namespace backend.DTOs.Products;
 
 public class ProductResponse
@@ -15,6 +17,6 @@ public class ProductResponse
 
     public double? Rating { get; set; }
     public int? NumberOfRatings { get; set; }
-
+    public ProductStatus Status { get; set; }
     public string ExternalUrl { get; set; } = string.Empty;
 }

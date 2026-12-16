@@ -24,7 +24,7 @@ export interface ProductListResponse {
 }
 export type ProductSaveRequest = Omit<
   Product,
-  "id" | "price" | "originalPrice" | "rating" | "numberOfRatings"
+  "id" | "category" | "price" | "originalPrice" | "rating" | "numberOfRatings"
 > & {
   price: number;
   originalPrice: number;

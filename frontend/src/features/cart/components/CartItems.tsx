@@ -29,7 +29,6 @@ const CartItems = ({ item }: CartItemProps) => {
   return (
     <div className="my-4 rounded-2xl border border-slate-200 bg-white p-4">
       <div className="flex gap-4">
-        {/* Product Image */}
         <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl bg-slate-100">
           <img
             src={product.thumbnail}
@@ -38,7 +37,6 @@ const CartItems = ({ item }: CartItemProps) => {
           />
         </div>
 
-        {/* Product Information */}
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex justify-between gap-4">
             <div className="min-w-0">
@@ -67,6 +65,7 @@ const CartItems = ({ item }: CartItemProps) => {
                 quantity={quantity}
                 onDecrease={handleDecrease}
                 onIncrease={handleIncrease}
+                
               />
             </div>
 
