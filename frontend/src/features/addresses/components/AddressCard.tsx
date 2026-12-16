@@ -1,6 +1,7 @@
 import { Button, Card, Tag } from "antd";
-import { MapPin, Pencil, Trash2 } from "lucide-react";
+import { Check, MapPin, Pencil, Trash2 } from "lucide-react";
 import type { Address } from "../types/address.types";
+
 interface AddressCardProps {
   address: Address;
   selected?: boolean;
@@ -8,6 +9,7 @@ interface AddressCardProps {
   onEdit?: (address: Address) => void;
   onDelete?: (addressId: string) => void;
 }
+
 export const AddressCard = ({
   address,
   selected = false,
@@ -17,23 +19,43 @@ export const AddressCard = ({
 }: AddressCardProps) => {
   return (
     <Card
-      className={onSelect ? "cursor-pointer" : ""}
-      onClick={() => onSelect?.(address.id)}
-      style={
+      className={`h-full transition-all duration-200 ${
+        onSelect
+          ? "cursor-pointer hover:!border-blue-300 hover:shadow-sm"
+          : ""
+      } ${
         selected
-          ? { borderColor: "#1677ff", backgroundColor: "#f0f7ff" }
-          : undefined
-      }
+          ? "!border-blue-500 !bg-blue-50 shadow-sm"
+          : "border-slate-200"
+      }`}
+      onClick={() => onSelect?.(address.id)}
     >
-      {/* Address heading */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <MapPin size={18} />
-          <span className="font-medium">{address.label}</span>
-          {address.isDefault && <Tag color="blue">Default</Tag>}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <MapPin size={18} className="shrink-0 text-slate-500" />
+
+          <span className="font-medium text-slate-800">
+            {address.label}
+          </span>
+
+          {address.isDefault && (
+            <Tag color="blue">Default</Tag>
+          )}
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex shrink-0 items-center gap-2">
+          {onSelect && (
+            <div
+              className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${
+                selected
+                  ? "border-blue-600 bg-blue-600 text-white"
+                  : "border-slate-300 bg-white"
+              }`}
+            >
+              {selected && <Check size={12} strokeWidth={3} />}
+            </div>
+          )}
+
           {onEdit && (
             <Button
               icon={<Pencil size={16} />}
@@ -58,16 +80,23 @@ export const AddressCard = ({
           )}
         </div>
       </div>
-      <div className="mt-3 space-y-1 text-sm">
-        <p className="font-medium">{address.fullName}</p>
+
+      <div className="mt-4 space-y-1.5 text-sm text-slate-600">
+        <p className="font-semibold text-slate-800">
+          {address.fullName}
+        </p>
+
         <p>{address.phone}</p>
+
         <p>
           {address.addressLine1}
           {address.addressLine2 && `, ${address.addressLine2}`}
         </p>
+
         <p>
           {address.city}, {address.state} - {address.postalCode}
         </p>
+
         <p>{address.country}</p>
       </div>
     </Card>

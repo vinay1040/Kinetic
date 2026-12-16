@@ -14,7 +14,7 @@ export const SettingPage = () => {
   >(null);
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      {!activeSection && <Back label="Back" fallbackTo="/profile" />}
+      {!activeSection && <Back label="Back" fallbackTo="/profile" className="lg:hidden"/>}
       <div className="overflow-hidden  border-slate-200 bg-white">
         {activeSection === null ? (
           <>

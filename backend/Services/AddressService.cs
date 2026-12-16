@@ -37,6 +37,7 @@ public class AddressService
     {
         return new Address
         {
+            Id = ObjectId.GenerateNewId(),
             Label = request.Label,
             FullName = request.FullName,
             Phone = request.Phone,

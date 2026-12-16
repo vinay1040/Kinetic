@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { message } from "antd";
@@ -22,6 +21,8 @@ import { useCartContext } from "@/features/cart/context/CartContext";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { Back } from "@/components/shared/Back";
 import { AddressModal } from "@/features/addresses/components/AddressModel";
+import { Loader } from "@/components/shared/Loader";
+import { ProductItem } from "@/features/products/components/ProductItems";
 
 const Checkout = () => {
   const [selectedAddressId, setSelectedAddressId] = useState("");
@@ -29,8 +30,7 @@ const Checkout = () => {
 
   const navigate = useNavigate();
 
-  const { cart, loading: cartLoading, error: cartError } =
-    useCartContext();
+  const { cart, loading: cartLoading, error: cartError } = useCartContext();
 
   const {
     data: addresses = [],
@@ -45,9 +45,7 @@ const Checkout = () => {
   useEffect(() => {
     if (selectedAddressId || addresses.length === 0) return;
 
-    const defaultAddress = addresses.find(
-      (address) => address.isDefault,
-    );
+    const defaultAddress = addresses.find((address) => address.isDefault);
 
     setSelectedAddressId(defaultAddress?.id ?? addresses[0].id);
   }, [addresses, selectedAddressId]);
@@ -79,13 +77,10 @@ const Checkout = () => {
     }
   };
 
-  const hasUnavailablePrice = cart.some(
-    (item) => item.product.price === null,
-  );
+  const hasUnavailablePrice = cart.some((item) => item.product.price === null);
 
   const subtotal = cart.reduce(
-    (total, item) =>
-      total + (item.product.price ?? 0) * item.quantity,
+    (total, item) => total + (item.product.price ?? 0) * item.quantity,
     0,
   );
 
@@ -128,17 +123,7 @@ const Checkout = () => {
 
   // Loading
   if (cartLoading || addressesLoading) {
-    return (
-      <main className="mx-auto max-w-6xl px-4 py-12">
-        <div className="animate-pulse space-y-6">
-          <div className="h-8 w-48 rounded bg-slate-100" />
-          <div className="grid gap-8 md:grid-cols-[1fr_360px]">
-            <div className="h-96 rounded-2xl bg-slate-100" />
-            <div className="h-80 rounded-2xl bg-slate-100" />
-          </div>
-        </div>
-      </main>
-    );
+    return <Loader />;
   }
 
   // Error
@@ -196,7 +181,7 @@ const Checkout = () => {
 
   return (
     <main className="min-h-screen bg-slate-50/60 px-4 py-3 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-7xl">
         {/* Header */}
         <div className="mb-3">
           <Back />
@@ -210,11 +195,11 @@ const Checkout = () => {
           </p>
         </div>
 
-        <div className="grid items-start gap-8 lg:grid-cols-[1fr_380px]">
+        <div className="grid items-start gap-2 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:gap-8">
           {/* Left Column */}
-          <div className="space-y-6">
+          <div className="space-y-2">
             {/* Shipping Address */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <section className="">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
@@ -269,7 +254,7 @@ const Checkout = () => {
             </section>
 
             {/* Order Items */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <section className="sm:p-7">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
@@ -294,49 +279,18 @@ const Checkout = () => {
                   Edit Cart
                 </Link>
               </div>
-
               <div className="mt-6 divide-y divide-slate-100">
                 {cart.map(({ product, quantity }) => (
-                  <div
-                    key={product.id}
-                    className="flex gap-4 py-4 first:pt-0 last:pb-0"
-                  >
-                    <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-slate-50 p-2">
-                      <img
-                        src={product.thumbnail}
-                        alt={product.title}
-                        className="h-full w-full object-contain"
-                      />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 text-sm font-semibold text-slate-800">
-                        {product.title}
-                      </p>
-
-                      <p className="mt-2 text-xs text-slate-500">
-                        Quantity: {quantity}
-                      </p>
-
-                      <p className="mt-2 text-sm font-bold text-slate-900">
-                        {formatCurrency(
-                          product.price === null
-                            ? null
-                            : product.price * quantity,
-                        )}
-                      </p>
-                    </div>
+                  <div key={product.id} className="py-4 first:pt-0 last:pb-0">
+                    <ProductItem product={product} quantity={quantity} />
                   </div>
                 ))}
               </div>
             </section>
           </div>
-
           {/* Right Column - Summary */}
-          <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:sticky lg:top-6">
-            <h2 className="text-xl font-bold text-slate-900">
-              Order Summary
-            </h2>
+          <aside className="h-fit p-5 sm:p-6 lg:sticky lg:top-6">
+            <h2 className="text-xl font-bold text-slate-900">Order Summary</h2>
 
             <div className="mt-6 space-y-4">
               <div className="flex justify-between text-sm">
@@ -395,9 +349,7 @@ const Checkout = () => {
               >
                 <ShoppingBag size={18} />
 
-                {createOrder.isPending
-                  ? "Placing Order..."
-                  : "Place Order"}
+                {createOrder.isPending ? "Placing Order..." : "Place Order"}
               </button>
 
               <Link
