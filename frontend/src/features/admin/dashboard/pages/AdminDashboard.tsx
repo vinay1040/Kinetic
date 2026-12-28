@@ -10,8 +10,7 @@ const AdminDashboard = () => {
         <StatisticCard />
       </section>
 
-      {/* Revenue */}
-      <section className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+      <section className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2.5fr)_minmax(300px,1fr)]">
         <RevenueChart />
         <TopCategories />
       </section>

@@ -11,13 +11,10 @@ public class Inventory
     [BsonRequired]
     public ObjectId ProductId { get; set; }
 
-    // Physical units currently held in inventory.
     public int OnHandQuantity { get; set; }
 
-    // Units reserved for orders that have not been finalized.
     public int ReservedQuantity { get; set; }
 
-    // Alert the admin when available units reach this threshold.
     public int ReorderLevel { get; set; } = 5;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

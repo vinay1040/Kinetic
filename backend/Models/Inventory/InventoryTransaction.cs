@@ -26,7 +26,6 @@ public class InventoryTransaction
     [BsonRepresentation(BsonType.String)]
     public InventoryTransactionType Type { get; set; }
 
-    // Positive or negative change to physical stock.
     public int OnHandChange { get; set; }
 
     public int ReservedChange { get; set; }

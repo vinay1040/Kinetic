@@ -1,3 +1,4 @@
+using backend.DTOs.Common;
 using backend.DTOs.Products;
 using backend.Models.Products;
 using backend.Services;
@@ -19,100 +20,67 @@ public class ProductController : ControllerBase
 
     // GET: api/product
     [HttpGet("GetAll")]
-    public async Task<IActionResult> GetProducts(
+    public async Task<ActionResult<ApiResponse<PaginationResponse>>> GetProducts(
         [FromQuery] ProductPaginationRequest request)
     {
         var products = await _productService.GetProducts(request);
-        return Ok(products);
-    }
 
-    // GET: api/product/categories
+        return Ok(ApiResponse<PaginationResponse>.SuccessResponse(
+            products,
+            "Products retrieved successfully"
+        ));
+    }
     [HttpGet("categories")]
-    public async Task<IActionResult> GetCategories()
+    public async Task<ActionResult<ApiResponse<List<CategoryResponce>>>> GetCategories()
     {
         var categories = await _productService.GetCategories();
-        return Ok(categories);
+
+        return Ok(ApiResponse<List<CategoryResponce>>.SuccessResponse(
+            categories,
+            "Categories retrieved successfully"
+        ));
     }
-
     [HttpGet("GetById/{id}")]
-    public async Task<IActionResult> GetProductById(string id)
+    public async Task<ApiResponse<ProductResponse>> GetProductById(string id)
     {
-        var result = await _productService.GetProductById(id);
-
-        if (result.Status == ProductLookupStatus.InvalidId)
-        {
-            return BadRequest(new
-            {
-                status = 400,
-                message = "Invalid product ID"
-            });
-        }
-        if (result.Status == ProductLookupStatus.NotFound)
-        {
-            return NotFound(new
-            {
-                status = 404,
-                message = "Product not found"
-            });
-        }
-
-        if (result.Product is not null)
-        {
-            return Ok(result.Product);
-        }
-
-        return StatusCode(500, new
-        {
-            status = 500,
-            message = "Unexpected product lookup result"
-        });
+        return await _productService.GetProductById(id);
     }
     [HttpPost("save")]
     [Authorize(Policy = "ActiveUser", Roles = "Admin")]
-    public async Task<IActionResult> SaveProduct([FromBody] SaveProductRequest request)
+    public async Task<ActionResult<ApiResponse<ProductResponse>>> SaveProduct(
+        [FromBody] SaveProductRequest request)
     {
         var result = await _productService.SaveProduct(request);
 
         if (result.Error == "Invalid product ID.")
-            return BadRequest(new { message = result.Error });
+        {
+            return BadRequest(
+                ApiResponse<ProductResponse>.FailureResponse(
+                    "Invalid product ID"
+                )
+            );
+        }
 
         if (result.Error == "Product not found.")
-            return NotFound(new { message = result.Error });
+        {
+            return NotFound(
+                ApiResponse<ProductResponse>.FailureResponse(
+                    "Product not found"
+                )
+            );
+        }
 
-        return Ok(result.Product);
+        return Ok(
+            ApiResponse<ProductResponse>.SuccessResponse(
+                result.Product,
+                "Product saved successfully"
+            )
+        );
     }
-
-    // PATCH: api/product/{id}
-
     [HttpPost("delete/{id}")]
     [Authorize(Policy = "ActiveUser", Roles = "Admin")]
-    public async Task<IActionResult> DeleteProduct(
-        [FromRoute] string id)
+    public async Task<ApiResponse<bool>> DeleteProduct([FromRoute] string id)
     {
-        var result = await _productService.DeleteProduct(id);
-
-        if (result.Status == ProductDeleteStatus.InvalidId)
-        {
-            return BadRequest(new
-            {
-                status = 400,
-                message = "Invalid product ID"
-            });
-        }
-
-        if (result.Status == ProductDeleteStatus.NotFound)
-        {
-            return NotFound(new
-            {
-                status = 404,
-                message = "Product not found"
-            });
-        }
-
-        return Ok(new
-        {
-            status = 200,
-            message = "Product deleted successfully"
-        });
+        return await _productService.DeleteProduct(id);
     }
 }

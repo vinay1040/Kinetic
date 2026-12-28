@@ -183,9 +183,7 @@ public class AuthController : ControllerBase
         {
             return Unauthorized();
         }
-
         var deactivated = await _authService.DeactivateUser(userId);
-
         if (!deactivated)
         {
             return NotFound(new
@@ -193,7 +191,6 @@ public class AuthController : ControllerBase
                 message = "Active account not found"
             });
         }
-
         return NoContent();
     }
 
@@ -220,7 +217,6 @@ public class AuthController : ControllerBase
                     message = "Current password is incorrect or account was not found."
                 });
             }
-
             return Ok(new
             {
                 message = "Password changed successfully."

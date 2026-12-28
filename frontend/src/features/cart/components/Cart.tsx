@@ -1,22 +1,15 @@
-import { Link } from "react-router";
-import { Trash2 } from "lucide-react";
+import {  Trash2 } from "lucide-react";
 
 import CartItem from "@/features/cart/components/CartItems";
 import CartSummary from "@/features/cart/components/CartSummary";
 import EmptyCart from "@/features/cart/components/EmptyCart";
 import { useCartContext } from "@/features/cart/context/CartContext";
 import { Back } from "@/components/shared/Back";
+import { Loader } from "@/components/shared/Loader";
 
 const Cart = () => {
   const { cart, clearCart, loading, error, retry } = useCartContext();
-  if (loading) {
-    return (
-      <main className="mx-auto max-w-7xl px-4 py-10">
-        <h1 className="text-3xl font-bold">Your Cart</h1>
-        <p className="mt-4 text-gray-500">Loading your cart...</p>
-      </main>
-    );
-  }
+  if (loading) return <Loader/>
   if (error) {
     return (
       <main className="mx-auto max-w-7xl px-4 py-10">

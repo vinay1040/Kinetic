@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using backend.data;
+using backend.DTOs.Common;
 using backend.DTOs.Products;
 using backend.Models.Products;
 using MongoDB.Bson;
@@ -117,35 +118,25 @@ public class ProductServices
                 (double)totalProducts / pageSize)
         };
     }
-    public async Task<ProductLookupResult> GetProductById(string id)
+    public async Task<ApiResponse<ProductResponse>> GetProductById(string id)
     {
-        if (!ObjectId.TryParse(id, out var objectId))
+        var response = new ApiResponse<ProductResponse>();
+        try
         {
-            return new ProductLookupResult
-            {
-                Status = ProductLookupStatus.InvalidId,
-                Product = null
-            };
+            if (!ObjectId.TryParse(id, out _))
+                return response.ErrorResponse("Please provide valid product id");
+
+            var product = await _context.Products.Find(p => p.Id == ObjectId.Parse(id)).FirstOrDefaultAsync();
+
+            if (product == null)
+                return response.ErrorResponse("Product not found");
+        }
+        catch (Exception ex)
+        {
+
         }
 
-        var product = await _context.Products
-            .Find(p => p.Id == objectId)
-            .FirstOrDefaultAsync();
-
-        if (product is null)
-        {
-            return new ProductLookupResult
-            {
-                Status = ProductLookupStatus.NotFound,
-                Product = null
-            };
-        }
-
-        return new ProductLookupResult
-        {
-            Status = ProductLookupStatus.Found,
-            Product = MapToResponse(product)
-        };
+        return response;
     }
 
     public async Task<List<CategoryResponce>> GetCategories()
@@ -219,33 +210,26 @@ public class ProductServices
         };
     }
 
-    public async Task<ProductDeleteResult> DeleteProduct(string id)
+    public async Task<ApiResponse<bool>> DeleteProduct(string id)
     {
-        if (!ObjectId.TryParse(id, out var objectId))
+        var response = new ApiResponse<bool>();
+        try
         {
-            return new ProductDeleteResult
-            {
-                Status = ProductDeleteStatus.InvalidId
-            };
-        }
-        var filter = Builders<Product>.Filter.And(
-            Builders<Product>.Filter.Eq(p => p.Id, objectId),
+            if (!ObjectId.TryParse(id, out _))
+                return response.ErrorResponse("Please provide valid product id");
+
+            var filter = Builders<Product>.Filter.And(
+            Builders<Product>.Filter.Eq(p => p.Id, ObjectId.Parse(id)),
             Builders<Product>.Filter.Ne(p => p.IsDeleted, true));
 
-        var Update = Builders<Product>.Update.Set(p => p.IsDeleted, true).Set(p => p.DeletedAt, DateTime.UtcNow);
-        var result = await _context.Products.UpdateOneAsync(filter, Update);
-
-        if (result.MatchedCount == 0)
+            var Update = Builders<Product>.Update.Set(p => p.IsDeleted, true).Set(p => p.DeletedAt, DateTime.UtcNow);
+            var result = await _context.Products.UpdateOneAsync(filter, Update);
+        }
+        catch (System.Exception)
         {
-            return new ProductDeleteResult
-            {
-                Status = ProductDeleteStatus.NotFound
-            };
+
         }
 
-        return new ProductDeleteResult
-        {
-            Status = ProductDeleteStatus.Deleted
-        };
+        return response;
     }
 }

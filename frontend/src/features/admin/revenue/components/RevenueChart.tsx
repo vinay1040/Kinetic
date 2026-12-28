@@ -42,7 +42,7 @@ const RevenueChart = () => {
   );
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="rounded-xl  bg-white shadow-sm">
       {isLoading ? (
         <div className="space-y-4">
           <Skeleton active paragraph={{ rows: 0 }} />

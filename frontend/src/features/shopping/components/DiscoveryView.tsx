@@ -181,7 +181,7 @@ export const DiscoveryView = () => {
           {/* Products */}
           <section className="min-w-0">
             {isPending ? (
-              <Loader label="product loading..." />
+              <Loader />
             ) : isError ? (
               <div className="flex min-h-80 flex-col items-center justify-center gap-3">
                 <p className="text-sm text-red-600">

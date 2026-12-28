@@ -1,4 +1,3 @@
-
 import { useEffect } from "react";
 import { Button, Form, Input, InputNumber, Space } from "antd";
 
@@ -6,9 +5,6 @@ import type {
   Product,
   ProductSaveRequest,
 } from "@/features/products/types/product.types";
-
-const { TextArea } = Input;
-
 interface ProductFormProps {
   initialValues?: Product;
   loading?: boolean;
@@ -21,7 +17,7 @@ interface ProductFormValues {
   mainCategory: string;
   subCategory: string;
   thumbnail: string;
-  images: string;
+  images: string[];
   price: number | null;
   originalPrice: number | null;
   rating: number | null;
@@ -34,7 +30,7 @@ const defaultValues: ProductFormValues = {
   mainCategory: "",
   subCategory: "",
   thumbnail: "",
-  images: "",
+  images: [],
   price: null,
   originalPrice: null,
   rating: 0,
@@ -61,7 +57,7 @@ const ProductForm = ({
       mainCategory: initialValues.mainCategory ?? "",
       subCategory: initialValues.subCategory ?? "",
       thumbnail: initialValues.thumbnail ?? "",
-      images: initialValues.images?.join("\n") ?? "",
+      images: initialValues.images ?? [],
       price: initialValues.price,
       originalPrice: initialValues.originalPrice,
       rating: initialValues.rating ?? 0,
@@ -77,8 +73,7 @@ const ProductForm = ({
       subCategory: values.subCategory.trim(),
       thumbnail: values.thumbnail.trim(),
 
-      images: (values.images ?? "")
-        .split("\n")
+      images: (values.images ?? [])
         .map((image) => image.trim())
         .filter(Boolean),
 
@@ -115,7 +110,13 @@ const ProductForm = ({
         <Form.Item
           name="mainCategory"
           label="Main Category"
-          rules={[{ required: true, whitespace: true, message: "Enter main category" }]}
+          rules={[
+            {
+              required: true,
+              whitespace: true,
+              message: "Enter main category",
+            },
+          ]}
         >
           <Input placeholder="e.g. Mobiles & Tablets" />
         </Form.Item>
@@ -123,36 +124,61 @@ const ProductForm = ({
         <Form.Item
           name="subCategory"
           label="Subcategory"
-          rules={[{ required: true, whitespace: true, message: "Enter subcategory" }]}
+          rules={[
+            { required: true, whitespace: true, message: "Enter subcategory" },
+          ]}
         >
           <Input placeholder="e.g. Smartphones" />
         </Form.Item>
       </div>
 
-      <Form.Item
-        name="thumbnail"
-        label="Thumbnail URL"
-        rules={[
-          { required: true, whitespace: true, message: "Enter thumbnail URL" },
-          { type: "url", message: "Enter a valid URL" },
-        ]}
-      >
-        <Input placeholder="https://example.com/image.jpg" />
-      </Form.Item>
+      <Form.List name="images">
+        {(fields, { add, remove }) => (
+          <div>
+            <label className="mb-2 block font-medium">
+              Additional Image URLs
+            </label>
 
-      <Form.Item
-        name="images"
-        label="Additional Image URLs"
-        extra="Enter one image URL per line."
-      >
-        <TextArea rows={3} placeholder="Enter image URLs, one per line" />
-      </Form.Item>
+            {fields.map((field, index) => (
+              <div key={field.key} className="mb-2 flex gap-2">
+                <Form.Item
+                  {...field}
+                  className="mb-0 flex-1"
+                  rules={[
+                    {
+                      type: "url",
+                      message: "Enter a valid image URL",
+                    },
+                  ]}
+                >
+                  <Input placeholder={`Image URL ${index + 1}`} />
+                </Form.Item>
+
+                <Button danger onClick={() => remove(field.name)}>
+                  Remove
+                </Button>
+              </div>
+            ))}
+
+            <Button type="dashed" block onClick={() => add("")}>
+              + Add Image URL
+            </Button>
+          </div>
+        )}
+      </Form.List>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Form.Item
           name="price"
           label="Selling Price (₹)"
-          rules={[{ required: true, type: "number", min: 0.01, message: "Enter a valid selling price" }]}
+          rules={[
+            {
+              required: true,
+              type: "number",
+              min: 0.01,
+              message: "Enter a valid selling price",
+            },
+          ]}
         >
           <InputNumber min={0.01} precision={2} className="w-full" />
         </Form.Item>
@@ -160,7 +186,14 @@ const ProductForm = ({
         <Form.Item
           name="originalPrice"
           label="Original Price (₹)"
-          rules={[{ required: true, type: "number", min: 0.01, message: "Enter a valid original price" }]}
+          rules={[
+            {
+              required: true,
+              type: "number",
+              min: 0.01,
+              message: "Enter a valid original price",
+            },
+          ]}
         >
           <InputNumber min={0.01} precision={2} className="w-full" />
         </Form.Item>
@@ -168,15 +201,36 @@ const ProductForm = ({
         <Form.Item
           name="rating"
           label="Rating"
-          rules={[{ required: true, type: "number", min: 0, max: 5, message: "Rating must be between 0 and 5" }]}
+          rules={[
+            {
+              required: true,
+              type: "number",
+              min: 0,
+              max: 5,
+              message: "Rating must be between 0 and 5",
+            },
+          ]}
         >
-          <InputNumber min={0} max={5} step={0.1} precision={1} className="w-full" />
+          <InputNumber
+            min={0}
+            max={5}
+            step={0.1}
+            precision={1}
+            className="w-full"
+          />
         </Form.Item>
 
         <Form.Item
           name="numberOfRatings"
           label="Number of Ratings"
-          rules={[{ required: true, type: "number", min: 0, message: "Enter a valid number" }]}
+          rules={[
+            {
+              required: true,
+              type: "number",
+              min: 0,
+              message: "Enter a valid number",
+            },
+          ]}
         >
           <InputNumber min={0} precision={0} className="w-full" />
         </Form.Item>

@@ -5,7 +5,7 @@ import { Navigate, Outlet } from "react-router";
 export const GuestRoute = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
   if (isLoading) {
-    return <Loader label="loading..."/>
+    return <Loader/>
   }
   if (isAuthenticated && user) {
     return (

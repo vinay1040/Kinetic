@@ -35,7 +35,7 @@ export const AccountStatistics = () => {
       value: wishlist?.productIds.length ?? 0,
       description: "Saved products",
       linkText: "View wishlist",
-      to: "/wishlist",
+      to: "/profile/wishlist",
       icon: Heart,
     },
     {

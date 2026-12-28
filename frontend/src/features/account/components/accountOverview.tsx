@@ -65,7 +65,7 @@ const AccountOverview = () => {
         {/* Orders content */}
         <div className="space-y-4 flex flex-col gap-4">
           {/* Loading state */}
-          {ordersLoading && <Loader label="Order Loading" />}
+          {ordersLoading && <Loader/>}
 
           {/* Error state */}
           {ordersError && (

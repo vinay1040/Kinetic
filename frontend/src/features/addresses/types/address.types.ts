@@ -1,4 +1,3 @@
-import type { FormInstance } from "antd";
 export interface Address {
   id: string;
   label: string;

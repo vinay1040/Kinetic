@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Authorization;
 using backend.Authorization;
 using backend.Models;
 using MongoDB.Driver;
+using backend.DTOs.Common;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,17 +20,9 @@ var mongoSetting = builder.Configuration
     .GetSection("MongoDB")
     .Get<MongoDbSettings>();
 
-// TEMPORARY: Reset an existing admin password in Development only.
-
-// MongoDB configuration
-// var mongoSetting = builder.Configuration
-//     .GetSection("MongoDB")
-//     .Get<MongoDbSettings>();
-
 var jwtSetting = builder.Configuration
     .GetSection("Jwt")
-    .Get<JwtSettings>(); 
-// JWT Authentication
+    .Get<JwtSettings>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -112,21 +105,22 @@ builder.Services.AddControllers()
     {
         options.InvalidModelStateResponseFactory = context =>
         {
-            var errors = context.ModelState
-                .Where(x => x.Value?.Errors.Count > 0)
-                .ToDictionary(
-                    x => x.Key,
-                    x => x.Value!.Errors
-                        .Select(error => error.ErrorMessage)
-                        .ToArray()
-                );
+            var errors = new List<ApiError>();
 
-            return new BadRequestObjectResult(new
+            foreach (var modelState in context.ModelState)
             {
-                status = 400,
-                message = "Validation failed",
+                foreach (var error in modelState.Value!.Errors)
+                {
+                    errors.Add(new ApiError(
+                        $"{modelState.Key}: {error.ErrorMessage}"
+                    ));
+                }
+            }
+            var response = ApiResponse<object>.FailureResponse(
+                "Validation failed",
                 errors
-            });
+            );
+            return new BadRequestObjectResult(response);
         };
     });
 

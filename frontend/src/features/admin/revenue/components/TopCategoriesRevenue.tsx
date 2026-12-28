@@ -33,7 +33,7 @@ const TopCategories = () => {
   }));
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <section className="rounded-xl bg-white  shadow-sm sm:p-4">
       
 
       {isLoading ? (
@@ -61,9 +61,9 @@ const TopCategories = () => {
           </p>
         </div>
       ) : (
-        <div className=" items-center gap-6 sm:flex-row">
+        <div className="flex flex-col items-center gap-6 ">
           <div className="h-[220px] w-full max-w-[260px] shrink-0">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" className={""}>
               <PieChart>
                 <Pie
                   data={chartData}
@@ -99,7 +99,7 @@ const TopCategories = () => {
             </ResponsiveContainer>
           </div>
 
-          <div className="w-full min-w-0 ">
+          <div className="w-full">
             {chartData.map((category, index) => (
               <div
                 key={category.category}

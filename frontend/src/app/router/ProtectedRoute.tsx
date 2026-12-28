@@ -10,7 +10,7 @@ type ProtectedRouteProps = {
 export const ProtectedRoute = ({ allowedRole }: ProtectedRouteProps) => {
   const { user, isAuthenticated, isLoading } = useAuth();
   if (isLoading) {
-    return <Loader label="Loading" />;
+    return <Loader />;
   }
   if (!isAuthenticated || !user) {
     return <Navigate to="/login" replace />;

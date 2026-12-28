@@ -19,9 +19,6 @@ public class Product
 
     public int? NumberOfRatings { get; set; }
     public string Link { get; set; } = string.Empty;
-
-    [BsonRepresentation(BsonType.String)]
-    public ProductStatus Status { get; set; } = ProductStatus.Active;
     public bool IsDeleted { get; set; } = false;
     public DateTime? DeletedAt { get; set; }
 }
