@@ -24,8 +24,8 @@ public class AdminSeeder
     public async Task SeedAsync()
     {
         var name = _configuration["AdminSeed:Name"];
-        var phone = _configuration["AdminSeed:Email"]?
-            .Trim();
+        var phone = _configuration["AdminSeed:Phone"]?
+           .Trim();
         var password = _configuration["AdminSeed:Password"];
 
         if (string.IsNullOrWhiteSpace(name) ||

@@ -43,7 +43,7 @@ public class MongoDbContext
             new CreateIndexOptions
             {
                 Unique = true,
-                Name = "Unique_User_Email"
+                Name = "Unique_User_Phone"
             }
         );
 

@@ -28,8 +28,7 @@ public class AddressController : ControllerBase
     public async Task<ApiResponse<AddressResponse>> SaveAddress(
         [FromBody] AddressRequest request)
     {
-        return await _addressService.SaveAddressAsync(
-            MongoDB.Bson.ObjectId.Parse(GetUserId()), request);
+        return await _addressService.SaveAddressAsync(GetUserId(), request);
     }
 
     [HttpPost("Delete")]

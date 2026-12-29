@@ -21,11 +21,8 @@ public class ActiveUserHandler : AuthorizationHandler<ActiveUserRequirement>
     {
         var userId = context.User.FindFirstValue("sub");
 
-        if (!ObjectId.TryParse(userId, out var objectId))
-            return;
-
         var isActive = await _dbContext.Users
-            .Find(user => user.Id == objectId && user.IsActive)
+            .Find(user => user.Id == userId && user.IsActive)
             .AnyAsync();
 
         if (isActive)

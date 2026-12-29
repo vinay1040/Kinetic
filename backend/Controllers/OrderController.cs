@@ -51,6 +51,7 @@ public class OrderController : ControllerBase
         return _orderService.GetOrderByIdAsync(userId, id);
     }
 
+
     [HttpPost("save")]
     public async Task<ApiResponse<OrderResponse>> CreateOrder(
         [FromBody] OrderRequest request)
@@ -62,13 +63,9 @@ public class OrderController : ControllerBase
             return ApiResponse<OrderResponse>.FailureResponse(
                 "User ID not found.");
         }
-
-        var order = await _orderService.CreateOrderAsync(userId, request);
-
-        return order is null
-            ? ApiResponse<OrderResponse>.FailureResponse("Order creation failed.")
-            : ApiResponse<OrderResponse>.SuccessResponse(order);
+        return await _orderService.CreateOrderAsync(userId, request);
     }
+
 
     [HttpPost("status/{id}")]
     [Authorize(Policy = "ActiveUser")]

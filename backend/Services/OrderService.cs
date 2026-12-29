@@ -123,44 +123,52 @@ public class OrderService
             return response.ErrorResponse("Failed to retrieve order");
         }
     }
-    public async Task<OrderResponse?> CreateOrderAsync(string userId, OrderRequest request)
+
+    public async Task<ApiResponse<OrderResponse>> CreateOrderAsync(
+        string userId,
+        OrderRequest request)
     {
+        var response = new ApiResponse<OrderResponse>();
+
         using var session = await _context.Client.StartSessionAsync();
         session.StartTransaction();
+
         bool transactionCommitted = false;
+
         try
         {
             if (!ObjectId.TryParse(request.ShippingAddressId, out var shippingAddressObjectId))
-            {
-                return null;
-            }
+                return response.ErrorResponse("Invalid shipping address ID.");
+
             var user = await _context.Users
-                .Find(session, u =>
-                    u.Id == userId && u.IsActive)
+                .Find(session, u => u.Id == userId && u.IsActive)
                 .FirstOrDefaultAsync();
+
             if (user is null)
-                return null;
+                return response.ErrorResponse("User not found or inactive.");
+
             var address = user.Addresses.Find(
                 a => a.Id == shippingAddressObjectId);
+
             if (address is null)
-                return null;
+                return response.ErrorResponse("Shipping address not found.");
+
             var cart = await _context.Cart
                 .Find(session, c => c.UserId == userId)
                 .FirstOrDefaultAsync();
 
             if (cart is null || cart.Items.Count == 0)
-                return null;
+                return response.ErrorResponse("Your cart is empty.");
 
             var orderItems = new List<OrderItem>();
             var orderId = ObjectId.GenerateNewId();
+
             foreach (var cartItem in cart.Items)
             {
                 if (cartItem.Quantity <= 0 ||
-                    !ObjectId.TryParse(
-                        cartItem.ProductId,
-                        out var productId))
+                    !ObjectId.TryParse(cartItem.ProductId, out var productId))
                 {
-                    return null;
+                    return response.ErrorResponse("Invalid cart item.");
                 }
 
                 var product = await _context.Products
@@ -168,11 +176,16 @@ public class OrderService
                     .FirstOrDefaultAsync();
 
                 if (product is null)
-                    return null;
-                if (!product.DiscountPrice.HasValue || product.DiscountPrice.Value <= 0)
-                    return null;
+                    return response.ErrorResponse("Product not found.");
+
+                if (!product.DiscountPrice.HasValue ||
+                    product.DiscountPrice.Value <= 0)
+                {
+                    return response.ErrorResponse("Invalid product price.");
+                }
 
                 var unitPrice = product.DiscountPrice.Value;
+
                 var inventoryFilter =
                     Builders<Inventory>.Filter.And(
                         Builders<Inventory>.Filter.Eq(
@@ -186,15 +199,15 @@ public class OrderService
                                     "$gte",
                                     new BsonArray
                                     {
-                                        new BsonDocument(
-                                            "$subtract",
-                                            new BsonArray
-                                            {
-                                                "$OnHandQuantity",
-                                                "$ReservedQuantity"
-                                            }),
+                                    new BsonDocument(
+                                        "$subtract",
+                                        new BsonArray
+                                        {
+                                            "$OnHandQuantity",
+                                            "$ReservedQuantity"
+                                        }),
 
-                                        cartItem.Quantity
+                                    cartItem.Quantity
                                     })))
                     );
 
@@ -206,14 +219,23 @@ public class OrderService
                         .Set(
                             item => item.UpdatedAt,
                             DateTime.UtcNow);
+
                 var option = new FindOneAndUpdateOptions<Inventory>
                 {
                     ReturnDocument = ReturnDocument.After
                 };
-                var updatedInventory = await _context.Inventory.FindOneAndUpdateAsync(session, inventoryFilter, inventoryUpdate, option);
+
+                var updatedInventory =
+                    await _context.Inventory.FindOneAndUpdateAsync(
+                        session,
+                        inventoryFilter,
+                        inventoryUpdate,
+                        option);
 
                 if (updatedInventory is null)
-                    return null;
+                    return response.ErrorResponse(
+                        $"Insufficient stock for {product.Name}.");
+
                 var inventoryTransaction = new InventoryTransaction
                 {
                     ProductId = productId,
@@ -233,6 +255,7 @@ public class OrderService
                 await _context.InventoryTransaction.InsertOneAsync(
                     session,
                     inventoryTransaction);
+
                 orderItems.Add(new OrderItem
                 {
                     ProductId = product.Id.ToString(),
@@ -244,8 +267,7 @@ public class OrderService
                 });
             }
 
-            var subtotal = orderItems.Sum(
-                item => item.LineTotal);
+            var subtotal = orderItems.Sum(item => item.LineTotal);
 
             var shippingAddress = new ShippingAddress
             {
@@ -290,12 +312,17 @@ public class OrderService
 
             transactionCommitted = true;
 
-            return MapToResponse(order);
+            return ApiResponse<OrderResponse>.SuccessResponse(
+                MapToResponse(order),
+                "Order created successfully");
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("Failed to create order.");
         }
         finally
         {
-            if (!transactionCommitted &&
-                session.IsInTransaction)
+            if (!transactionCommitted && session.IsInTransaction)
             {
                 await session.AbortTransactionAsync();
             }
