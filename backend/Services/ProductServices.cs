@@ -33,183 +33,224 @@ public class ProductServices
             ExternalUrl = product.Link
         };
     }
-
-    public async Task<PaginationResponse> GetProducts(ProductPaginationRequest request)
+    public async Task<ApiResponse<PaginationResponse>> GetProducts(
+        ProductPaginationRequest request)
     {
-        var page = Math.Max(1, request.Page);
-        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+        var response = new ApiResponse<PaginationResponse>();
 
-        var filter = Builders<Product>.Filter.Ne(
-            p => p.IsDeleted, true
-        );
-        if (request.MainCategories?.Count > 0)
-            filter &= Builders<Product>.Filter.In(
-                p => p.MainCategory, request.MainCategories);
-
-        if (request.Categories?.Count > 0)
-            filter &= Builders<Product>.Filter.In(
-                p => p.SubCategory, request.Categories);
-
-        if (!string.IsNullOrWhiteSpace(request.Search))
+        try
         {
-            var search = new BsonRegularExpression(
-                Regex.Escape(request.Search.Trim()), "i");
+            var page = Math.Max(1, request.Page);
+            var pageSize = Math.Clamp(request.PageSize, 1, 100);
 
-            filter &= Builders<Product>.Filter.Or(
-                Builders<Product>.Filter.Regex(p => p.Name, search),
-                Builders<Product>.Filter.Regex(p => p.MainCategory, search),
-                Builders<Product>.Filter.Regex(p => p.SubCategory, search)
+            var filter = Builders<Product>.Filter.Ne(
+                p => p.IsDeleted, true
             );
+
+            if (request.MainCategories?.Count > 0)
+                filter &= Builders<Product>.Filter.In(
+                    p => p.MainCategory, request.MainCategories);
+
+            if (request.Categories?.Count > 0)
+                filter &= Builders<Product>.Filter.In(
+                    p => p.SubCategory, request.Categories);
+
+            if (!string.IsNullOrWhiteSpace(request.Search))
+            {
+                var search = new BsonRegularExpression(
+                    Regex.Escape(request.Search.Trim()), "i");
+
+                filter &= Builders<Product>.Filter.Or(
+                    Builders<Product>.Filter.Regex(p => p.Name, search),
+                    Builders<Product>.Filter.Regex(p => p.MainCategory, search),
+                    Builders<Product>.Filter.Regex(p => p.SubCategory, search)
+                );
+            }
+
+            if (request.MinPrice.HasValue)
+                filter &= Builders<Product>.Filter.Gte(
+                    p => p.DiscountPrice, request.MinPrice.Value);
+
+            if (request.MaxPrice.HasValue)
+                filter &= Builders<Product>.Filter.Lte(
+                    p => p.DiscountPrice, request.MaxPrice.Value);
+
+            if (request.MinRating.HasValue)
+                filter &= Builders<Product>.Filter.Gte(
+                    p => p.Ratings, request.MinRating.Value);
+
+            var sortOrder = request.SortOrder?.ToLowerInvariant();
+
+            var sort = request.SortBy?.ToLowerInvariant() switch
+            {
+                "price" => sortOrder == "desc"
+                    ? Builders<Product>.Sort.Descending(p => p.DiscountPrice)
+                    : Builders<Product>.Sort.Ascending(p => p.DiscountPrice),
+
+                "rating" => sortOrder == "asc"
+                    ? Builders<Product>.Sort.Ascending(p => p.Ratings)
+                    : Builders<Product>.Sort.Descending(p => p.Ratings),
+
+                "title" => sortOrder == "desc"
+                    ? Builders<Product>.Sort.Descending(p => p.Name)
+                    : Builders<Product>.Sort.Ascending(p => p.Name),
+
+                _ => sortOrder == "desc"
+                    ? Builders<Product>.Sort.Descending(p => p.Id)
+                    : Builders<Product>.Sort.Ascending(p => p.Id)
+            };
+
+            var totalProducts = await _context.Products.CountDocumentsAsync(filter);
+
+            var skip = (int)Math.Min(
+                (long)(page - 1) * pageSize,
+                int.MaxValue);
+
+            var products = await _context.Products
+                .Find(filter)
+                .Sort(sort)
+                .Skip(skip)
+                .Limit(pageSize)
+                .ToListAsync();
+
+            var result = new PaginationResponse
+            {
+                Products = [.. products.Select(MapToResponse)],
+                Page = page,
+                PageSize = pageSize,
+                TotalProducts = totalProducts,
+                TotalPages = (int)Math.Ceiling(
+                    (double)totalProducts / pageSize)
+            };
+
+            response = ApiResponse<PaginationResponse>.SuccessResponse(
+                result,
+                "Products retrieved successfully"
+            );
+
+            return response;
         }
-
-        if (request.MinPrice.HasValue)
-            filter &= Builders<Product>.Filter.Gte(
-                p => p.DiscountPrice, request.MinPrice.Value);
-
-        if (request.MaxPrice.HasValue)
-            filter &= Builders<Product>.Filter.Lte(
-                p => p.DiscountPrice, request.MaxPrice.Value);
-
-        if (request.MinRating.HasValue)
-            filter &= Builders<Product>.Filter.Gte(
-                p => p.Ratings, request.MinRating.Value);
-
-        var sortOrder = request.SortOrder?.ToLowerInvariant();
-
-        var sort = request.SortBy?.ToLowerInvariant() switch
+        catch (Exception)
         {
-            "price" => sortOrder == "desc"
-                ? Builders<Product>.Sort.Descending(p => p.DiscountPrice)
-                : Builders<Product>.Sort.Ascending(p => p.DiscountPrice),
-
-            "rating" => sortOrder == "asc"
-                ? Builders<Product>.Sort.Ascending(p => p.Ratings)
-                : Builders<Product>.Sort.Descending(p => p.Ratings),
-
-            "title" => sortOrder == "desc"
-                ? Builders<Product>.Sort.Descending(p => p.Name)
-                : Builders<Product>.Sort.Ascending(p => p.Name),
-
-            _ => sortOrder == "desc"
-                ? Builders<Product>.Sort.Descending(p => p.Id)
-                : Builders<Product>.Sort.Ascending(p => p.Id)
-        };
-
-        var totalProducts = await _context.Products.CountDocumentsAsync(filter);
-
-        var skip = (int)Math.Min(
-            (long)(page - 1) * pageSize,
-            int.MaxValue);
-
-        var products = await _context.Products
-            .Find(filter)
-            .Sort(sort)
-            .Skip(skip)
-            .Limit(pageSize)
-            .ToListAsync();
-
-        return new PaginationResponse
-        {
-            Products = [.. products.Select(MapToResponse)],
-            Page = page,
-            PageSize = pageSize,
-            TotalProducts = totalProducts,
-            TotalPages = (int)Math.Ceiling(
-                (double)totalProducts / pageSize)
-        };
+            return response.ErrorResponse("Failed to retrieve products");
+        }
     }
     public async Task<ApiResponse<ProductResponse>> GetProductById(string id)
     {
         var response = new ApiResponse<ProductResponse>();
         try
         {
-            if (!ObjectId.TryParse(id, out _))
+            if (!ObjectId.TryParse(id, out var objectId))
                 return response.ErrorResponse("Please provide valid product id");
-
-            var product = await _context.Products.Find(p => p.Id == ObjectId.Parse(id)).FirstOrDefaultAsync();
+            var product = await _context.Products
+                .Find(p => p.Id == objectId && p.IsDeleted != true)
+                .FirstOrDefaultAsync();
 
             if (product == null)
                 return response.ErrorResponse("Product not found");
+
+            response = ApiResponse<ProductResponse>.SuccessResponse(MapToResponse(product), "Product retrieved successfully");
+            return response;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-
+            return response.ErrorResponse("An unexpected error occurred");
         }
-
-        return response;
     }
-
-    public async Task<List<CategoryResponce>> GetCategories()
+    public async Task<ApiResponse<List<CategoryResponce>>> GetCategories()
     {
-        var categories = await _context.Products
-            .Find(_ => true)
-            .Project(p => new
-            {
-                p.MainCategory,
-                p.SubCategory
-            })
-            .ToListAsync();
+        var response = new ApiResponse<List<CategoryResponce>>();
 
-        return [.. categories
-            .Where(p =>
-                !string.IsNullOrWhiteSpace(p.MainCategory) &&
-                !string.IsNullOrWhiteSpace(p.SubCategory))
-            .GroupBy(p => p.MainCategory)
-            .Select(group => new CategoryResponce
-            {
-                MainCategory = group.Key,
-                SubCategory = [.. group
+        try
+        {
+            var categories = await _context.Products
+                .Find(p => p.IsDeleted != true)
+                .Project(p => new
+                {
+                    p.MainCategory,
+                    p.SubCategory
+                })
+                .ToListAsync();
+
+            var result = categories
+                .Where(p =>
+                    !string.IsNullOrWhiteSpace(p.MainCategory) &&
+                    !string.IsNullOrWhiteSpace(p.SubCategory))
+                .GroupBy(p => p.MainCategory)
+                .Select(group => new CategoryResponce
+                {
+                    MainCategory = group.Key,
+                    SubCategory = [.. group
                     .Select(x => x.SubCategory)
                     .Distinct()
                     .OrderBy(x => x)]
-            })
-            .OrderBy(x => x.MainCategory)];
-    }
+                })
+                .OrderBy(x => x.MainCategory)
+                .ToList();
 
-    public async Task<ProductSaveResult> SaveProduct(SaveProductRequest request)
-    {
-        var product = new Product
-        {
-            Name = request.Title,
-            MainCategory = request.MainCategory,
-            SubCategory = request.SubCategory,
-            Image = request.Thumbnail,
-            Images = request.Images,
-            DiscountPrice = request.Price,
-            ActualPrice = request.OriginalPrice,
-            Ratings = request.Rating,
-            NumberOfRatings = request.NumberOfRatings,
-            Link = request.ExternalUrl
-        };
-        if (string.IsNullOrWhiteSpace(request.Id))
-        {
-            await _context.Products.InsertOneAsync(product);
+            response = ApiResponse<List<CategoryResponce>>.SuccessResponse(
+                result,
+                "Categories retrieved successfully"
+            );
+
+            return response;
         }
-        else
+        catch (Exception)
         {
-            if (!ObjectId.TryParse(request.Id, out var objectId))
+            return response.ErrorResponse("Failed to retrieve categories");
+        }
+    }
+    public async Task<ApiResponse<ProductResponse>> SaveProduct(
+    SaveProductRequest request)
+    {
+        var response = new ApiResponse<ProductResponse>();
+
+        try
+        {
+            var product = new Product
             {
-                return new ProductSaveResult
-                {
-                    Error = "Invalid product ID."
-                };
+                Name = request.Title,
+                MainCategory = request.MainCategory,
+                SubCategory = request.SubCategory,
+                Image = request.Thumbnail,
+                Images = request.Images,
+                DiscountPrice = request.Price,
+                ActualPrice = request.OriginalPrice,
+                Ratings = request.Rating,
+                NumberOfRatings = request.NumberOfRatings,
+                Link = request.ExternalUrl
+            };
+
+            if (string.IsNullOrWhiteSpace(request.Id))
+            {
+                await _context.Products.InsertOneAsync(product);
+            }
+            else
+            {
+                if (!ObjectId.TryParse(request.Id, out var objectId))
+                    return response.ErrorResponse("Invalid product ID");
+
+                product.Id = objectId;
+
+                await _context.Products.ReplaceOneAsync(
+                    p => p.Id == objectId,
+                    product,
+                    new ReplaceOptions { IsUpsert = true }
+                );
             }
 
-            product.Id = objectId;
-
-            await _context.Products.ReplaceOneAsync(
-                p => p.Id == objectId,
-                product,
-                new ReplaceOptions { IsUpsert = true }
+            response = ApiResponse<ProductResponse>.SuccessResponse(
+                MapToResponse(product),
+                "Product saved successfully"
             );
+
+            return response;
         }
-
-        return new ProductSaveResult
+        catch (Exception)
         {
-            Product = MapToResponse(product)
-        };
+            return response.ErrorResponse("Failed to save product");
+        }
     }
-
     public async Task<ApiResponse<bool>> DeleteProduct(string id)
     {
         var response = new ApiResponse<bool>();
@@ -224,12 +265,20 @@ public class ProductServices
 
             var Update = Builders<Product>.Update.Set(p => p.IsDeleted, true).Set(p => p.DeletedAt, DateTime.UtcNow);
             var result = await _context.Products.UpdateOneAsync(filter, Update);
+            if (result.MatchedCount == 0)
+                return response.ErrorResponse("Product not found");
+
+            response = ApiResponse<bool>.SuccessResponse(
+                true,
+                "Product deleted successfully"
+            );
+
+            return response;
         }
-        catch (System.Exception)
+        catch (Exception)
         {
-
+            return response.ErrorResponse("Failed to delete product");
         }
 
-        return response;
     }
 }

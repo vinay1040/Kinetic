@@ -1,98 +1,44 @@
 using System.Security.Claims;
+using backend.DTOs.Common;
 using backend.DTOs.Wishlist;
+using backend.Models;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MongoDB.Bson;
+
 namespace backend.Controllers;
+
 [ApiController]
 [Route("api/wishlist")]
 [Authorize(Policy = "ActiveUser")]
 public class WishlistController : ControllerBase
 {
-    private readonly WishlistService _service;
+    private readonly WishlistService _wishlistService;
 
-    public WishlistController(WishlistService service)
+    public WishlistController(WishlistService wishlistService)
     {
-        _service = service;
+        _wishlistService = wishlistService;
     }
 
-    private string? GetUserId()
+    private string GetUserId()
     {
-        return User.FindFirstValue("sub")
-            ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return User.FindFirstValue("sub") ??
+               User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
     }
 
     [HttpGet("Get")]
-    public async Task<IActionResult> GetWishlist()
-    {
-        var userId = GetUserId();
-
-        if (string.IsNullOrEmpty(userId) || !ObjectId.TryParse(userId, out _))
-            return Unauthorized(new { message = "Invalid user." });
-
-        var wishlist = await _service.GetWishlistAsync(userId);
-
-        return Ok(new
-        {
-            productIds = wishlist?.ProductIds ?? new List<string>(),
-            message = wishlist is null
-                ? "Your wishlist is empty."
-                : "Wishlist retrieved successfully."
-        });
-    }
+    public async Task<ApiResponse<List<string>>> GetWishlist()
+        => await _wishlistService.GetWishlistAsync(GetUserId());
 
     [HttpPost("save")]
-    public async Task<IActionResult> AddWishlist(
-        [FromBody] WishlistRequest request)
-    {
-        var userId = GetUserId();
-
-        if (string.IsNullOrEmpty(userId) || !ObjectId.TryParse(userId, out _))
-            return Unauthorized(new { message = "Invalid user." });
-
-        if (!ObjectId.TryParse(request.ProductId, out _))
-            return BadRequest(new { message = "Invalid product ID." });
-
-        var added = await _service.AddAsync(userId, request.ProductId);
-
-        if (!added)
-            return NotFound(new { message = "Product not found." });
-
-        return Ok(new { message = "Product added to wishlist." });
-    }
+    public async Task<ApiResponse<bool>> AddToWishlist([FromBody] WishlistRequest request)
+        => await _wishlistService.AddAsync(GetUserId(), request.ProductId);
 
     [HttpPost("remove")]
-    public async Task<IActionResult> Remove(
-        [FromBody] WishlistRequest request)
-    {
-        var userId = GetUserId();
-
-        if (string.IsNullOrEmpty(userId) || !ObjectId.TryParse(userId, out _))
-            return Unauthorized(new { message = "Invalid user." });
-
-        if (!ObjectId.TryParse(request.ProductId, out _))
-            return BadRequest(new { message = "Invalid product ID." });
-
-        var removed = await _service.RemoveAsync(userId, request.ProductId);
-
-        if (!removed)
-            return NotFound(new { message = "Product not found in wishlist." });
-
-        return Ok(new { message = "Product removed from wishlist." });
-    }
+    public async Task<ApiResponse<bool>> RemoveFromWishlist([FromBody] WishlistRequest request)
+        => await _wishlistService.RemoveAsync(GetUserId(), request.ProductId);
 
     [HttpPost("clear")]
-    public async Task<IActionResult> ClearWishlist()
-    {
-        var userId = GetUserId();
-
-        if (string.IsNullOrEmpty(userId) || !ObjectId.TryParse(userId, out _))
-            return Unauthorized(new { message = "Invalid user." });
-        var cleared = await _service.ClearAsync(userId);
-        if (!cleared)
-            return NotFound(new { message = "Wishlist not found."});
-
-        return Ok(new { message = "Wishlist cleared successfully."});
-    }
+    public async Task<ApiResponse<bool>> ClearWishlist()
+        => await _wishlistService.ClearAsync(GetUserId());
 }

@@ -5,6 +5,7 @@ using backend.Services;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using backend.Models.Addresses;
+using backend.DTOs.Common;
 public class AddressService
 {
     private readonly MongoDbContext _context;
@@ -50,77 +51,147 @@ public class AddressService
             IsDefault = false
         };
     }
-
-    public async Task<List<AddressResponse>?> GetAddressAsync(ObjectId userId)
+    public async Task<ApiResponse<List<AddressResponse>>> GetAddressAsync(
+    string userId)
     {
-        var user = await GetUserAsync(userId);
-        if (user is null) return null;
-        return user.Addresses.Select(MapToResponse).ToList();
-    }
+        var response = new ApiResponse<List<AddressResponse>>();
 
-    public async Task<AddressResponse?> SaveAddressAsync(ObjectId userId, AddressRequest request)
-    {
-        var user = await GetUserAsync(userId);
-        if (user is null) return null;
-        Address address;
-        if (string.IsNullOrWhiteSpace(request.Id))
+        try
         {
-            address = CreateAddress(request);
-            // address.Id = ObjectId.GenerateNewId();
-            address.IsDefault = user.Addresses.Count == 0 || request.IsDefault;
+            if (!ObjectId.TryParse(userId, out var parsedUserId))
+                return response.ErrorResponse("Invalid user ID");
 
-            if (address.IsDefault)
-            {
-                foreach (var item in user.Addresses)
-                {
-                    item.IsDefault = false;
-                }
-            }
+            var user = await GetUserAsync(parsedUserId);
 
-            user.Addresses.Add(address);
-        }
-        else
-        {
-            if (!ObjectId.TryParse(request.Id, out var addressId))
-                return null;
-            var existingIndex = user.Addresses.FindIndex(
-                item => item.Id == addressId
+            if (user is null)
+                return response.ErrorResponse("User not found");
+
+            var addresses = user.Addresses.Select(MapToResponse).ToList();
+
+            response = ApiResponse<List<AddressResponse>>.SuccessResponse(
+                addresses,
+                "Addresses retrieved successfully"
             );
-            if (existingIndex == -1)
-                return null;
-            var existingAddress = user.Addresses[existingIndex];
-            address = CreateAddress(request);
-            address.Id = addressId;
-            address.IsDefault = request.IsDefault;
-            if (address.IsDefault)
-            {
-                foreach (var item in user.Addresses)
-                {
-                    item.IsDefault = false;
-                }
-            }
-            user.Addresses[existingIndex] = address;
-        }
-        var filter = Builders<User>.Filter.Eq(u => u.Id, user.Id);
-        var update = Builders<User>.Update.Set(u => u.Addresses, user.Addresses);
-        await _context.Users.UpdateOneAsync(filter, update);
-        return MapToResponse(address);
-    }
 
-    public async Task<bool> DeleteAddressAsync(ObjectId userId, ObjectId addressId)
-    {
-        var user = await GetUserAsync(userId);
-        if (user is null) return false;
-        var address = user.Addresses.FirstOrDefault(item => item.Id == addressId);
-        if (address is null) return false;
-        user.Addresses.Remove(address);
-        if (address.IsDefault && user.Addresses.Count > 0)
-        {
-            user.Addresses[0].IsDefault = true;
+            return response;
         }
-        var filter = Builders<User>.Filter.Eq(u => u.Id, user.Id);
-        var update = Builders<User>.Update.Set(u => u.Addresses, user.Addresses);
-        await _context.Users.UpdateOneAsync(filter, update);
-        return true;
+        catch (Exception)
+        {
+            return response.ErrorResponse("Failed to retrieve addresses");
+        }
+    }
+    public async Task<ApiResponse<AddressResponse>> SaveAddressAsync(
+    ObjectId userId, AddressRequest request)
+    {
+        var response = new ApiResponse<AddressResponse>();
+        try
+        {
+            var user = await GetUserAsync(userId);
+            if (user is null)
+                return response.ErrorResponse("User not found");
+
+            Address address;
+
+            if (string.IsNullOrWhiteSpace(request.Id))
+            {
+                address = CreateAddress(request);
+                address.IsDefault = user.Addresses.Count == 0 || request.IsDefault;
+
+                if (address.IsDefault)
+                {
+                    foreach (var item in user.Addresses)
+                        item.IsDefault = false;
+                }
+
+                user.Addresses.Add(address);
+            }
+            else
+            {
+                if (!ObjectId.TryParse(request.Id, out var addressId))
+                    return response.ErrorResponse("Invalid address ID");
+
+                var existingIndex = user.Addresses.FindIndex(
+                    item => item.Id == addressId
+                );
+
+                if (existingIndex == -1)
+                    return response.ErrorResponse("Address not found");
+
+                address = CreateAddress(request);
+                address.Id = addressId;
+                address.IsDefault = request.IsDefault;
+
+                if (address.IsDefault)
+                {
+                    foreach (var item in user.Addresses)
+                        item.IsDefault = false;
+                }
+
+                user.Addresses[existingIndex] = address;
+            }
+
+            var filter = Builders<User>.Filter.Eq(u => u.Id, user.Id);
+            var update = Builders<User>.Update.Set(
+                u => u.Addresses, user.Addresses
+            );
+            await _context.Users.UpdateOneAsync(filter, update);
+            response = ApiResponse<AddressResponse>.SuccessResponse(
+                MapToResponse(address),
+                "Address saved successfully"
+            );
+            return response;
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("Failed to save address");
+        }
+    }
+    public async Task<ApiResponse<bool>> DeleteAddressAsync(string userId, string addressId)
+    {
+        var response = new ApiResponse<bool>();
+
+        try
+        {
+            if (!ObjectId.TryParse(userId, out var parsedUserId))
+                return response.ErrorResponse("Invalid user ID");
+
+            if (!ObjectId.TryParse(addressId, out var parsedAddressId))
+                return response.ErrorResponse("Invalid address ID");
+
+            var user = await GetUserAsync(parsedUserId);
+
+            if (user is null)
+                return response.ErrorResponse("User not found");
+
+            var address = user.Addresses.FirstOrDefault(
+                item => item.Id == parsedAddressId
+            );
+
+            if (address is null)
+                return response.ErrorResponse("Address not found");
+
+            user.Addresses.Remove(address);
+
+            if (address.IsDefault && user.Addresses.Count > 0)
+                user.Addresses[0].IsDefault = true;
+
+            var filter = Builders<User>.Filter.Eq(u => u.Id, user.Id);
+            var update = Builders<User>.Update.Set(
+                u => u.Addresses, user.Addresses
+            );
+
+            await _context.Users.UpdateOneAsync(filter, update);
+
+            response = ApiResponse<bool>.SuccessResponse(
+                true,
+                "Address deleted successfully"
+            );
+
+            return response;
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("Failed to delete address");
+        }
     }
 }

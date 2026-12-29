@@ -1,10 +1,10 @@
 using backend.DTOs.Admin.Inventory;
+using backend.DTOs.Common;
+using backend.Models.Inventory;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
 namespace backend.Controllers;
-
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Policy = "ActiveUser", Roles = "Admin")]
@@ -18,68 +18,43 @@ public class InventoryController : ControllerBase
     }
 
     [HttpGet("{productId}")]
-    public async Task<IActionResult> GetByProductId(string productId)
+    public async Task<ApiResponse<Inventory>> GetByProductId(string productId)
     {
-        var inventory = await _inventoryService.GetInventorybyProductIdAsync(productId);
-
-        if (inventory is null)
-            return NotFound(new { message = "Inventory not found." });
-
-        return Ok(inventory);
+        return await _inventoryService.GetInventorybyProductIdAsync(productId);
     }
 
     [HttpGet("low-stock")]
-    public async Task<IActionResult> GetLowStock()
+    public async Task<ApiResponse<List<Inventory>>> GetLowStock()
     {
-        var inventory = await _inventoryService.GetLowStockAsync();
-
-        return Ok(inventory);
+        return await _inventoryService.GetLowStockAsync();
     }
 
-    [HttpGet("{productId}/transactions")]
-    public async Task<IActionResult> GetTransactionHistory(
+    [HttpGet("transactions/{productid}")]
+    public async Task<ApiResponse<List<InventoryTransaction>>> GetTransactionHistory(
         string productId,
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 20)
     {
-        var transactions =
-            await _inventoryService.GetTransactionHistoryAsync(
-                productId,
-                pageNumber,
-                pageSize);
-
-        return Ok(transactions);
+        return await _inventoryService.GetTransactionHistoryAsync(productId, pageNumber, pageSize);
     }
 
     [HttpPost("save")]
-    public async Task<IActionResult> InitializeInventory([FromBody] InitializeInventoryRequest request)
+    public async Task<ApiResponse<Inventory>> InitializeInventory([FromBody] InitializeInventoryRequest request)
     {
-        var inventory = await _inventoryService.InitializeInventoryAsync(request.ProductId, request.OnHandQuantity, request.ReorderLevel);
-        return CreatedAtAction(
-            nameof(GetByProductId),
-            new { productId = inventory?.ProductId.ToString() },
-            inventory);
+        return await _inventoryService.InitializeInventoryAsync(request.ProductId, request.OnHandQuantity, request.ReorderLevel);
+
     }
     [HttpPost("receive")]
-    public async Task<IActionResult> ReceiveStock(
+    public async Task<ApiResponse<Inventory>> ReceiveStock(
     [FromBody] ReceiveStockRequest request)
     {
-        var inventory = await _inventoryService.ReceiveStockAsync(
-            request.ProductId,
-            request.Quantity,
-            request.Reason);
+        return await _inventoryService.ReceiveStockAsync(request.ProductId, request.Quantity, request.Reason);
 
-        return Ok(inventory);
     }
     [HttpPost("adjust")]
-    public async Task<IActionResult> AdjustStock(
+    public async Task<ApiResponse<Inventory>> AdjustStock(
     [FromBody] UpdateStockRequest request)
     {
-        var inventory = await _inventoryService.AdjustStockAsync(
-            request.ProductId,
-            request.QuantityChange,
-            request.Reason);
-
-        return Ok(inventory);
+        return await _inventoryService.AdjustStockAsync(request.ProductId, request.QuantityChange, request.Reason);
     }
 }

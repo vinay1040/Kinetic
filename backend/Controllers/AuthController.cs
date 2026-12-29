@@ -10,11 +10,11 @@ namespace backend.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
-    private const string AccessTokenCookieName = "kinetic_access_token";
     public AuthController(AuthService authService)
     {
         _authService = authService;
     }
+    private const string AccessTokenCookieName = "kinetic_access_token";
     private const string RefreshTokenCookieName = "kinetic_refresh_token";
     private void SetRefreshTokenToCookie(AuthTokenResult result)
     {

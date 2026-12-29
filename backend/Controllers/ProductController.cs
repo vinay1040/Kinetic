@@ -17,66 +17,33 @@ public class ProductController : ControllerBase
     {
         _productService = productService;
     }
-
-    // GET: api/product
     [HttpGet("GetAll")]
-    public async Task<ActionResult<ApiResponse<PaginationResponse>>> GetProducts(
-        [FromQuery] ProductPaginationRequest request)
+    public async Task<ApiResponse<PaginationResponse>> GetProducts(
+    [FromQuery] ProductPaginationRequest request)
     {
-        var products = await _productService.GetProducts(request);
-
-        return Ok(ApiResponse<PaginationResponse>.SuccessResponse(
-            products,
-            "Products retrieved successfully"
-        ));
+        return await _productService.GetProducts(request);
     }
+
     [HttpGet("categories")]
-    public async Task<ActionResult<ApiResponse<List<CategoryResponce>>>> GetCategories()
+    public async Task<ApiResponse<List<CategoryResponce>>> GetCategories()
     {
-        var categories = await _productService.GetCategories();
-
-        return Ok(ApiResponse<List<CategoryResponce>>.SuccessResponse(
-            categories,
-            "Categories retrieved successfully"
-        ));
+        return await _productService.GetCategories();
     }
+
     [HttpGet("GetById/{id}")]
     public async Task<ApiResponse<ProductResponse>> GetProductById(string id)
     {
         return await _productService.GetProductById(id);
     }
+
     [HttpPost("save")]
     [Authorize(Policy = "ActiveUser", Roles = "Admin")]
-    public async Task<ActionResult<ApiResponse<ProductResponse>>> SaveProduct(
+    public async Task<ApiResponse<ProductResponse>> SaveProduct(
         [FromBody] SaveProductRequest request)
     {
-        var result = await _productService.SaveProduct(request);
-
-        if (result.Error == "Invalid product ID.")
-        {
-            return BadRequest(
-                ApiResponse<ProductResponse>.FailureResponse(
-                    "Invalid product ID"
-                )
-            );
-        }
-
-        if (result.Error == "Product not found.")
-        {
-            return NotFound(
-                ApiResponse<ProductResponse>.FailureResponse(
-                    "Product not found"
-                )
-            );
-        }
-
-        return Ok(
-            ApiResponse<ProductResponse>.SuccessResponse(
-                result.Product,
-                "Product saved successfully"
-            )
-        );
+        return await _productService.SaveProduct(request);
     }
+
     [HttpPost("delete/{id}")]
     [Authorize(Policy = "ActiveUser", Roles = "Admin")]
     public async Task<ApiResponse<bool>> DeleteProduct([FromRoute] string id)

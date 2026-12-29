@@ -1,10 +1,9 @@
 using System.Security.Claims;
-using backend.Controllers;
 using backend.DTOs.Cart;
+using backend.DTOs.Common;
+using backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MongoDB.Bson;
-
 
 [ApiController]
 [Route("/api/cart")]
@@ -16,120 +15,52 @@ public class CartController : ControllerBase
     {
         _cartService = service;
     }
-
-    private string? GetCurrentUserId()
+    private string GetCurrentUserId()
     {
-        return User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
     }
+
     [HttpGet("GetCart")]
-    public async Task<IActionResult> GetCart()
+    public async Task<ApiResponse<Cart>> GetCart()
     {
-        var userId = GetCurrentUserId();
-
-        if (string.IsNullOrWhiteSpace(userId) ||
-        !ObjectId.TryParse(userId, out _))
-            return Unauthorized();
-
-        var cart = await _cartService.GetCartAsync(userId);
-        if (cart is null)
-        {
-            return Ok(new
-            {
-                items = Array.Empty<object>(),
-                message = "Your cart is empty"
-            });
-        }
-        return Ok(cart);
+        return await _cartService.GetCartAsync(GetCurrentUserId());
     }
-    [HttpPost("save")]
-    public async Task<IActionResult> AddItems([FromBody] CartItemRequest request)
-    {
-        var userId = GetCurrentUserId();
-        if (string.IsNullOrWhiteSpace(userId) ||
-        !ObjectId.TryParse(userId, out _)) return Unauthorized();
-        if (!ObjectId.TryParse(request.ProductId, out _))
-        {
-            return BadRequest(
-                new
-                {
-                    message = "Invalid Product Id"
-                }
-            );
-        }
-        var cart = await _cartService.AddItemAsync(userId, request.ProductId, request.Quantity);
-        if (cart is null)
-            return BadRequest(
-                new
-                {
-                    message = "Product or user not found, or quantity exceeds available stock"
-                }
-            );
 
-        return Ok(cart);
+    [HttpPost("save")]
+    public async Task<ApiResponse<Cart>> AddItems(
+        [FromBody] CartItemRequest request)
+    {
+        return await _cartService.AddItemAsync(
+            GetCurrentUserId(),
+            request.ProductId,
+            request.Quantity
+        );
     }
 
     [HttpPost("items/update/{productId}")]
-    public async Task<IActionResult> UpdateCart(string productId, [FromBody] UpdateCartQuantityRequest request)
+    public async Task<ApiResponse<Cart>> UpdateCart(
+        string productId,
+        [FromBody] UpdateCartQuantityRequest request)
     {
-        var userId = GetCurrentUserId();
-        if (string.IsNullOrWhiteSpace(userId) ||
-        !ObjectId.TryParse(userId, out _)) return Unauthorized();
-        if (!ObjectId.TryParse(productId, out _))
-            return BadRequest(new
-            {
-                message = "Invalid product ID"
-            });
-        if (request.Quantity < 1 || request.Quantity > 100)
-        {
-            return BadRequest(new
-            {
-                message = "Quantity must be between 1 and 100"
-            });
-        }
-        var cart = await _cartService.UpdateCartAsync(userId, productId, request.Quantity);
-        if (cart is null)
-        {
-            return NotFound(new
-            {
-                message = "Cart item not found, product unavailable, or quantity exceeds stock"
-            });
-        }
-        return Ok(cart);
+        return await _cartService.UpdateCartAsync(
+            GetCurrentUserId(),
+            productId,
+            request.Quantity
+        );
     }
 
     [HttpPost("items/remove/{productId}")]
-    public async Task<IActionResult> DeleteCartItem(string productId)
+    public async Task<ApiResponse<Cart>> DeleteCartItem(string productId)
     {
-        var userId = GetCurrentUserId();
-        if (string.IsNullOrWhiteSpace(userId) ||
-        !ObjectId.TryParse(userId, out _)) return Unauthorized();
-        if (!ObjectId.TryParse(productId, out _))
-        {
-            return BadRequest(new { message = "Invalid Product Id" });
-        }
-        var cart = await _cartService.RemoveItemAsync(userId, productId);
-        if (cart is null)
-        {
-            return NotFound(new { message = "Cart or cart item not found" });
-        }
-        return Ok(cart);
+        return await _cartService.RemoveItemAsync(
+            GetCurrentUserId(),
+            productId
+        );
     }
+
     [HttpPost("clear")]
-    public async Task<IActionResult> ClearCart()
+    public async Task<ApiResponse<bool>> ClearCart()
     {
-        var userId = GetCurrentUserId();
-        if (string.IsNullOrWhiteSpace(userId) || !ObjectId.TryParse(userId, out _)) return Unauthorized();
-        var cleared = await _cartService.ClearCartAsync(userId);
-        if (!cleared)
-        {
-            return NotFound(new
-            {
-                message = "Active user not found"
-            });
-        }
-        return Ok(new
-        {
-            message = "Cart cleared successfully"
-        });
+        return await _cartService.ClearCartAsync(GetCurrentUserId());
     }
 }

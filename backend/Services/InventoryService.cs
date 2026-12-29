@@ -1,4 +1,5 @@
 using backend.data;
+using backend.DTOs.Common;
 using backend.Models.Inventory;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -12,63 +13,100 @@ public class InventoryService
     {
         _context = context;
     }
-    public async Task<Inventory?> GetInventorybyProductIdAsync(string productId)
+    public async Task<ApiResponse<Inventory>> GetInventorybyProductIdAsync(string productId)
     {
-        if (!ObjectId.TryParse(productId, out var productObjectId)) return null;
-        return await _context.Inventory.Find(item => item.ProductId == productObjectId).FirstOrDefaultAsync();
-    }
-    public async Task<Inventory?> InitializeInventoryAsync(string productId, int onHandQuantity, int reorderLevel = 5)
-    {
-        if (!ObjectId.TryParse(productId, out var productObjectId))
-            throw new ArgumentException("Invaild Product Id");
-        if (onHandQuantity < 0)
-            throw new ArgumentOutOfRangeException(nameof(onHandQuantity), "Stock cannot be negative.");
-        if (reorderLevel < 0)
-            throw new ArgumentOutOfRangeException(
-                nameof(reorderLevel),
-                "Reorder level cannot be negative.");
-        using var session = await _context.Client.StartSessionAsync();
-        session.StartTransaction();
-        bool committed = false;
+        var response = new ApiResponse<Inventory>();
+
         try
         {
-            var productExists = await _context.Products.Find(p => p.Id == productObjectId).AnyAsync();
-            if (!productExists)
-                throw new KeyNotFoundException("Product not found.");
-            var existingInventory = await GetInventorybyProductIdAsync(productId);
-            if (existingInventory is not null)
-                throw new InvalidOperationException(
-                    "Inventory has already been initialized for this product.");
-            var inventory = new Inventory
-            {
-                ProductId = productObjectId,
-                OnHandQuantity = onHandQuantity,
-                ReservedQuantity = 0,
-                ReorderLevel = reorderLevel,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
-            };
-            await _context.Inventory.InsertOneAsync(session, inventory);
-            var transaction = new InventoryTransaction
-            {
-                ProductId = productObjectId,
-                Type = InventoryTransactionType.InitialStock,
-                OnHandChange = onHandQuantity,
-                ReservedChange = 0,
-                OnHandAfter = onHandQuantity,
-                ReservedAfter = 0,
-                Reason = "Initial inventory setup",
-                CreatedAt = DateTime.UtcNow
-            };
-            await _context.InventoryTransaction.InsertOneAsync(session, transaction);
-            session.CommitTransaction();
-            committed = true;
-            return inventory;
+            if (!ObjectId.TryParse(productId, out var productObjectId))
+                return response.ErrorResponse("Invalid product ID");
+
+            var inventory = await _context.Inventory
+                .Find(item => item.ProductId == productObjectId)
+                .FirstOrDefaultAsync();
+
+            if (inventory is null)
+                return response.ErrorResponse("Inventory not found");
+
+            response = ApiResponse<Inventory>.SuccessResponse(
+                inventory,
+                "Inventory retrieved successfully"
+            );
+
+            return response;
         }
-        finally
+        catch (Exception)
         {
-            if (!committed && session.IsInTransaction)
-                await session.AbortTransactionAsync();
+            return response.ErrorResponse("Failed to retrieve inventory");
+        }
+    }
+    public async Task<ApiResponse<Inventory>> InitializeInventoryAsync(string productId, int onHandQuantity, int reorderLevel = 5)
+    {
+        var response = new ApiResponse<Inventory>();
+        try
+        {
+            if (!ObjectId.TryParse(productId, out var productObjectId))
+                return response.ErrorResponse("Invalid Product ID");
+            if (onHandQuantity < 0)
+                return response.ErrorResponse("Stock cannot be negative.");
+            if (reorderLevel < 0)
+                return response.ErrorResponse("Reorder level cannot be negative.");
+            using var session = await _context.Client.StartSessionAsync();
+            session.StartTransaction();
+            bool committed = false;
+            try
+            {
+                var productExists = await _context.Products
+                    .Find(session, p => p.Id == productObjectId)
+                    .AnyAsync();
+                if (!productExists)
+                    return response.ErrorResponse("Product not found.");
+                var existingInventory = await _context.Inventory
+                    .Find(session, item => item.ProductId == productObjectId)
+                    .FirstOrDefaultAsync();
+                if (existingInventory is not null)
+                    return response.ErrorResponse(
+                        "Inventory has already been initialized for this product.");
+                var inventory = new Inventory
+                {
+                    ProductId = productObjectId,
+                    OnHandQuantity = onHandQuantity,
+                    ReservedQuantity = 0,
+                    ReorderLevel = reorderLevel,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                await _context.Inventory.InsertOneAsync(session, inventory);
+                var transaction = new InventoryTransaction
+                {
+                    ProductId = productObjectId,
+                    Type = InventoryTransactionType.InitialStock,
+                    OnHandChange = onHandQuantity,
+                    ReservedChange = 0,
+                    OnHandAfter = onHandQuantity,
+                    ReservedAfter = 0,
+                    Reason = "Initial inventory setup",
+                    CreatedAt = DateTime.UtcNow
+                };
+                await _context.InventoryTransaction.InsertOneAsync(
+                    session, transaction);
+                await session.CommitTransactionAsync();
+                committed = true;
+
+                return ApiResponse<Inventory>.SuccessResponse(
+                    inventory,
+                    "Inventory initialized successfully");
+            }
+            finally
+            {
+                if (!committed && session.IsInTransaction)
+                    await session.AbortTransactionAsync();
+            }
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("Failed to initialize inventory");
         }
     }
 
@@ -101,89 +139,79 @@ public class InventoryService
 
         return await _context.Inventory.Find(filters).FirstOrDefaultAsync();
     }
-
-    public async Task<Inventory> ReceiveStockAsync(
-        string productId,
-        int quantity,
-        string reason)
+    public async Task<ApiResponse<Inventory>> ReceiveStockAsync(string productId, int quantity, string reason)
     {
-        if (!ObjectId.TryParse(productId, out var productObjectId))
-            throw new ArgumentException("Invalid Product ID.");
-
-        if (quantity <= 0)
-            throw new ArgumentOutOfRangeException(
-                nameof(quantity),
-                "Received quantity must be greater than zero.");
-
-        if (string.IsNullOrWhiteSpace(reason))
-            throw new ArgumentException(
-                "A reason is required.",
-                nameof(reason));
-
-        using var session = await _context.Client.StartSessionAsync();
-
-        session.StartTransaction();
-
-        var committed = false;
-
+        var response = new ApiResponse<Inventory>();
         try
         {
-            var filter = Builders<Inventory>.Filter
-                .Eq(item => item.ProductId, productObjectId);
+            if (!ObjectId.TryParse(productId, out var productObjectId))
+                return response.ErrorResponse("Invalid Product ID.");
+            if (quantity <= 0)
+                return response.ErrorResponse("Received quantity must be greater than zero.");
+            if (string.IsNullOrWhiteSpace(reason))
+                return response.ErrorResponse("A reason is required.");
 
-            var update = Builders<Inventory>.Update
-                .Inc(item => item.OnHandQuantity, quantity)
-                .Set(item => item.UpdatedAt, DateTime.UtcNow);
-
-            var options = new FindOneAndUpdateOptions<Inventory>
+            using var session = await _context.Client.StartSessionAsync();
+            session.StartTransaction();
+            var committed = false;
+            try
             {
-                ReturnDocument = ReturnDocument.After
-            };
+                var filter = Builders<Inventory>.Filter
+                    .Eq(item => item.ProductId, productObjectId);
+                var update = Builders<Inventory>.Update
+                    .Inc(item => item.OnHandQuantity, quantity)
+                    .Set(item => item.UpdatedAt, DateTime.UtcNow);
+                var options = new FindOneAndUpdateOptions<Inventory>
+                {
+                    ReturnDocument = ReturnDocument.After
+                };
+                var inventory = await _context.Inventory.FindOneAndUpdateAsync(
+                    session,
+                    filter,
+                    update,
+                    options);
+                if (inventory is null)
+                    return response.ErrorResponse(
+                        "Inventory has not been initialized for this product.");
+                var transaction = new InventoryTransaction
+                {
+                    ProductId = productObjectId,
+                    Type = InventoryTransactionType.StockReceived,
+                    OnHandChange = quantity,
+                    ReservedChange = 0,
+                    OnHandAfter = inventory.OnHandQuantity,
+                    ReservedAfter = inventory.ReservedQuantity,
+                    Reason = reason.Trim(),
+                    CreatedAt = DateTime.UtcNow
+                };
+                await _context.InventoryTransaction.InsertOneAsync(
+                    session,
+                    transaction);
 
-            var inventory = await _context.Inventory.FindOneAndUpdateAsync(
-                session,
-                filter,
-                update,
-                options);
-
-            if (inventory is null)
-                throw new KeyNotFoundException(
-                    "Inventory has not been initialized for this product.");
-
-            var transaction = new InventoryTransaction
+                await session.CommitTransactionAsync();
+                committed = true;
+                return ApiResponse<Inventory>.SuccessResponse(
+                    inventory,
+                    "Stock received successfully");
+            }
+            finally
             {
-                ProductId = productObjectId,
-                Type = InventoryTransactionType.StockReceived,
-                OnHandChange = quantity,
-                ReservedChange = 0,
-                OnHandAfter = inventory.OnHandQuantity,
-                ReservedAfter = inventory.ReservedQuantity,
-                Reason = reason.Trim(),
-                CreatedAt = DateTime.UtcNow
-            };
-
-            await _context.InventoryTransaction.InsertOneAsync(
-                session,
-                transaction);
-
-            await session.CommitTransactionAsync();
-
-            committed = true;
-
-            return inventory;
+                if (!committed && session.IsInTransaction)
+                    await session.AbortTransactionAsync();
+            }
         }
-        finally
+        catch (Exception)
         {
-            if (!committed && session.IsInTransaction)
-                await session.AbortTransactionAsync();
+            return response.ErrorResponse("Failed to receive stock");
         }
     }
-
-
-    public async Task<List<Inventory>> GetLowStockAsync()
+    public async Task<ApiResponse<List<Inventory>>> GetLowStockAsync()
     {
-        var filter = new BsonDocumentFilterDefinition<Inventory>(
-            BsonDocument.Parse("""
+        var response = new ApiResponse<List<Inventory>>();
+        try
+        {
+            var filter = new BsonDocumentFilterDefinition<Inventory>(
+                BsonDocument.Parse("""
             {
                 "$expr": {
                     "$lte": [
@@ -198,93 +226,147 @@ public class InventoryService
                 }
             }
             """)
-        );
-        return await _context.Inventory
-            .Find(filter)
-            .ToListAsync();
+            );
+            var inventory = await _context.Inventory
+                .Find(filter)
+                .ToListAsync();
+
+            return ApiResponse<List<Inventory>>.SuccessResponse(
+                inventory,
+                "Low stock inventory retrieved successfully");
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse(
+                "Failed to retrieve low stock inventory");
+        }
     }
-
-    public async Task<Inventory?> AdjustStockAsync(string productId, int quantityChange, string reason)
+    public async Task<ApiResponse<Inventory>> AdjustStockAsync(string productId, int quantityChange, string reason)
     {
-        if (!ObjectId.TryParse(productId, out var productObjectId))
-            throw new ArgumentException("Invalid Product ID.");
-
-        if (quantityChange == 0)
-            throw new ArgumentOutOfRangeException(
-                nameof(quantityChange),
-                "Adjustment quantity cannot be zero.");
-
-        if (string.IsNullOrWhiteSpace(reason))
-            throw new ArgumentException(
-                "A reason is required.",
-                nameof(reason));
-
-        using var session = await _context.Client.StartSessionAsync();
-        session.StartTransaction();
-        bool committed = false;
+        var response = new ApiResponse<Inventory>();
         try
         {
-            var filter = new BsonDocumentFilterDefinition<Inventory>(
-                BsonDocument.Parse($$"""
+            if (!ObjectId.TryParse(productId, out var productObjectId))
+                return response.ErrorResponse("Invalid Product ID.");
+
+            if (quantityChange == 0)
+                return response.ErrorResponse("Quantity change cannot be zero.");
+
+            if (string.IsNullOrWhiteSpace(reason))
+                return response.ErrorResponse("A reason is required.");
+
+            using var session = await _context.Client.StartSessionAsync();
+
+            session.StartTransaction();
+
+            var committed = false;
+
+            try
+            {
+                var filter = new BsonDocumentFilterDefinition<Inventory>(
+                    BsonDocument.Parse($$"""
                 {
                     "ProductId": {{productObjectId.ToJson()}},
                     "$expr": {
                         "$gte": [
-                            { "$add": ["$OnHandQuantity", {{quantityChange}}] },
+                            {
+                                "$add": [
+                                    "$OnHandQuantity",
+                                    {{quantityChange}}
+                                ]
+                            },
                             "$ReservedQuantity"
                         ]
                     }
                 }
                 """));
-            var update = Builders<Inventory>.Update.Inc((i) => i.OnHandQuantity, quantityChange).Set((i) => i.UpdatedAt, DateTime.UtcNow);
-            var option = new FindOneAndUpdateOptions<Inventory> { ReturnDocument = ReturnDocument.After };
-            var inventory = await _context.Inventory.FindOneAndUpdateAsync(session, filter, update, option);
-            if (inventory is null)
-                throw new InvalidOperationException(
-                    "Inventory not found, or adjustment would reduce stock below reserved quantity.");
-            var transaction = new InventoryTransaction
+
+                var update = Builders<Inventory>.Update
+                    .Inc(item => item.OnHandQuantity, quantityChange)
+                    .Set(item => item.UpdatedAt, DateTime.UtcNow);
+
+                var options = new FindOneAndUpdateOptions<Inventory>
+                {
+                    ReturnDocument = ReturnDocument.After
+                };
+
+                var inventory = await _context.Inventory.FindOneAndUpdateAsync(
+                    session,
+                    filter,
+                    update,
+                    options);
+
+                if (inventory is null)
+                    return response.ErrorResponse(
+                        "Inventory not found, or adjustment would reduce stock below reserved quantity.");
+
+                var transaction = new InventoryTransaction
+                {
+                    ProductId = productObjectId,
+                    Type = InventoryTransactionType.Adjustment,
+                    OnHandChange = quantityChange,
+                    ReservedChange = 0,
+                    OnHandAfter = inventory.OnHandQuantity,
+                    ReservedAfter = inventory.ReservedQuantity,
+                    Reason = reason.Trim(),
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                await _context.InventoryTransaction.InsertOneAsync(
+                    session,
+                    transaction);
+
+                await session.CommitTransactionAsync();
+
+                committed = true;
+
+                return ApiResponse<Inventory>.SuccessResponse(
+                    inventory,
+                    "Stock adjusted successfully");
+            }
+            finally
             {
-                ProductId = productObjectId,
-                Type = InventoryTransactionType.Adjustment,
-                OnHandChange = quantityChange,
-                ReservedChange = 0,
-                OnHandAfter = inventory.OnHandQuantity,
-                ReservedAfter = inventory.ReservedQuantity,
-                Reason = reason.Trim(),
-                CreatedAt = DateTime.UtcNow
-            };
-            await _context.InventoryTransaction.InsertOneAsync(session, transaction);
-            session.CommitTransaction();
-            committed = true;
-            return inventory;
+                if (!committed && session.IsInTransaction)
+                    await session.AbortTransactionAsync();
+            }
         }
-        finally
+        catch (Exception)
         {
-            if (!committed && session.IsInTransaction)
-                await session.AbortTransactionAsync();
+            return response.ErrorResponse("Failed to adjust stock");
         }
     }
-    public async Task<List<InventoryTransaction>> GetTransactionHistoryAsync(string productId, int pageNumber = 1, int pageSize = 20)
+    public async Task<ApiResponse<List<InventoryTransaction>>> GetTransactionHistoryAsync(string productId, int pageNumber = 1, int pageSize = 20)
     {
-        if (!ObjectId.TryParse(productId, out var productObjectId))
-            throw new ArgumentException("Invalid Product ID.");
+        var response = new ApiResponse<List<InventoryTransaction>>();
+        try
+        {
+            if (!ObjectId.TryParse(productId, out var productObjectId))
+                throw new ArgumentException("Invalid Product ID.");
 
-        if (pageNumber < 1)
-            throw new ArgumentOutOfRangeException(nameof(pageNumber));
+            if (pageNumber < 1)
+                throw new ArgumentOutOfRangeException(nameof(pageNumber));
 
-        if (pageSize < 1 || pageSize > 100)
-            throw new ArgumentOutOfRangeException(
-                nameof(pageSize),
-                "Page size must be between 1 and 100.");
+            if (pageSize < 1 || pageSize > 100)
+                throw new ArgumentOutOfRangeException(
+                    nameof(pageSize),
+                    "Page size must be between 1 and 100.");
 
-        var filter = Builders<InventoryTransaction>.Filter
-            .Eq(item => item.ProductId, productObjectId);
+            var filter = Builders<InventoryTransaction>.Filter
+                .Eq(item => item.ProductId, productObjectId);
+            var transactions = await _context.InventoryTransaction
+                      .Find(filter)
+                      .SortByDescending(item => item.CreatedAt)
+                      .Skip((pageNumber - 1) * pageSize)
+                      .Limit(pageSize)
+                      .ToListAsync();
 
-        return await _context.InventoryTransaction
-            .Find(filter)
-            .SortByDescending(item => item.CreatedAt)
-            .Skip((pageNumber - 1) * pageSize)
-            .Limit(pageSize)
-            .ToListAsync();
+            return ApiResponse<List<InventoryTransaction>>.SuccessResponse(
+                transactions,
+                "Inventory transaction history retrieved successfully");
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("Failed to retrieve transaction history");
+        }
     }
 }
