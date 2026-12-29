@@ -45,15 +45,12 @@ public class CartService
             return response.ErrorResponse("Failed to retrieve cart");
         }
     }
-    public async Task<ApiResponse<Cart>> AddItemAsync(
-    string userId, string productId, int quantity)
+    public async Task<ApiResponse<Cart>> AddItemAsync(string userId, string productId, int quantity)
     {
         var response = new ApiResponse<Cart>();
 
         try
         {
-            if (!ObjectId.TryParse(userId, out var userObjectId))
-                return response.ErrorResponse("Invalid user ID");
 
             if (!ObjectId.TryParse(productId, out var productObjectId))
                 return response.ErrorResponse("Invalid product ID");
@@ -62,7 +59,7 @@ public class CartService
                 return response.ErrorResponse("Quantity must be greater than zero");
 
             var user = await _context.Users
-                .Find(u => u.Id == userObjectId && u.IsActive)
+                .Find(u => u.Id == userId && u.IsActive)
                 .FirstOrDefaultAsync();
 
             if (user is null)
@@ -161,20 +158,17 @@ public class CartService
             return response.ErrorResponse("Failed to add product to cart");
         }
     }
-    public async Task<ApiResponse<Cart>> UpdateCartAsync(
-        string userId, string productId, int quantity)
+    public async Task<ApiResponse<Cart>> UpdateCartAsync(string userId, string productId, int quantity)
     {
         var response = new ApiResponse<Cart>();
         try
         {
-            if (!ObjectId.TryParse(userId, out var userObjectId))
-                return response.ErrorResponse("Invalid user ID");
             if (!ObjectId.TryParse(productId, out var productObjectId))
                 return response.ErrorResponse("Invalid product ID");
             if (quantity < 1 || quantity > 100)
                 return response.ErrorResponse("Quantity must be between 1 and 100");
             var user = await _context.Users
-                .Find(u => u.Id == userObjectId && u.IsActive)
+                .Find(u => u.Id == userId && u.IsActive)
                 .FirstOrDefaultAsync();
             if (user is null)
                 return response.ErrorResponse("User not found");
@@ -220,12 +214,10 @@ public class CartService
         var response = new ApiResponse<Cart>();
         try
         {
-            if (!ObjectId.TryParse(userId, out var userObjectId))
-                return response.ErrorResponse("Invalid user ID");
             if (!ObjectId.TryParse(productId, out _))
                 return response.ErrorResponse("Invalid product ID");
             var user = await _context.Users
-                .Find(u => u.Id == userObjectId && u.IsActive)
+                .Find(u => u.Id == userId && u.IsActive)
                 .FirstOrDefaultAsync();
             if (user is null)
                 return response.ErrorResponse("User not found");
@@ -268,10 +260,9 @@ public class CartService
         var response = new ApiResponse<bool>();
         try
         {
-            if (!ObjectId.TryParse(userId, out var userObjectId))
-                return response.ErrorResponse("Invalid user ID");
+
             var user = await _context.Users
-                .Find(u => u.Id == userObjectId && u.IsActive)
+                .Find(u => u.Id == userId && u.IsActive)
                 .FirstOrDefaultAsync();
             if (user is null)
                 return response.ErrorResponse("User not found");

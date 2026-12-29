@@ -1,5 +1,6 @@
 using backend.data;
 using backend.DTOs.Admin;
+using backend.DTOs.Common;
 using backend.DTOs.Orders;
 using backend.Models;
 using backend.Models.Inventory;
@@ -52,28 +53,90 @@ public class OrderService
             UpdatedAt = order.UpdatedAt
         };
     }
-    public async Task<OrderResponse?> CreateOrderAsync(
-        string userId,
-        OrderRequest request)
+    public async Task<ApiResponse<List<OrderResponse>>> GetAllOrderAsync()
     {
-        using var session = await _context.Client.StartSessionAsync();
+        var response = new ApiResponse<List<OrderResponse>>();
+        try
+        {
+            var orders = await _context.Order
+                .Find(_ => true)
+                .SortByDescending(order => order.CreatedAt)
+                .ToListAsync();
+            var orderResponses = orders
+                .Select(MapToResponse)
+                .ToList();
+            return ApiResponse<List<OrderResponse>>.SuccessResponse(
+                orderResponses,
+                "Orders retrieved successfully");
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("Failed to retrieve orders");
+        }
+    }
 
-        session.StartTransaction();
-
-        bool transactionCommitted = false;
+    public async Task<ApiResponse<List<OrderResponse>>> GetOrdersAsync(string userId)
+    {
+        var response = new ApiResponse<List<OrderResponse>>();
+        try
+        {
+            var orders = await _context.Order
+                .Find(o => o.UserId == userId)
+                .SortByDescending(order => order.CreatedAt)
+                .ToListAsync();
+            var orderResponses = orders
+                .Select(MapToResponse)
+                .ToList();
+            return ApiResponse<List<OrderResponse>>.SuccessResponse(
+                orderResponses,
+                "Your orders retrieved successfully");
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("Failed to retrieve your orders");
+        }
+    }
+    public async Task<ApiResponse<OrderResponse>> GetOrderByIdAsync(string userId, string orderId)
+    {
+        var response = new ApiResponse<OrderResponse>();
 
         try
         {
-            if (!ObjectId.TryParse(userId, out var userObjectId) ||
-                !ObjectId.TryParse(
-                    request.ShippingAddressId,
-                    out var shippingAddressObjectId))
+            if (!ObjectId.TryParse(orderId, out var orderObjectId))
+                return response.ErrorResponse("Invalid Order ID.");
+
+            var order = await _context.Order
+                .Find(o =>
+                    o.Id == orderObjectId &&
+                    o.UserId == userId)
+                .FirstOrDefaultAsync();
+
+            if (order is null)
+                return response.ErrorResponse("Order not found.");
+
+            return ApiResponse<OrderResponse>.SuccessResponse(
+                MapToResponse(order),
+                "Order retrieved successfully");
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("Failed to retrieve order");
+        }
+    }
+    public async Task<OrderResponse?> CreateOrderAsync(string userId, OrderRequest request)
+    {
+        using var session = await _context.Client.StartSessionAsync();
+        session.StartTransaction();
+        bool transactionCommitted = false;
+        try
+        {
+            if (!ObjectId.TryParse(request.ShippingAddressId, out var shippingAddressObjectId))
             {
                 return null;
             }
             var user = await _context.Users
                 .Find(session, u =>
-                    u.Id == userObjectId && u.IsActive)
+                    u.Id == userId && u.IsActive)
                 .FirstOrDefaultAsync();
             if (user is null)
                 return null;
@@ -186,8 +249,8 @@ public class OrderService
 
             var shippingAddress = new ShippingAddress
             {
-                FullName = address.FullName,
-                Phone = address.Phone,
+                FullName = user.Name,
+                Phone = user.Phone,
                 AddressLine1 = address.AddressLine1,
                 AddressLine2 = address.AddressLine2,
                 City = address.City,
@@ -238,479 +301,522 @@ public class OrderService
             }
         }
     }
-    public async Task<List<OrderResponse>> GetAllOrderAsync()
+
+    public async Task<ApiResponse<OrderResponse>> ConfirmOrderAsync(string orderId)
     {
-        var orders = await _context.Order.Find(_ => true).SortByDescending(order => order.CreatedAt).ToListAsync();
-        return orders.Select(MapToResponse).ToList();
-    }
-
-    public async Task<List<OrderResponse>> GetOrdersAsync(string userId)
-    {
-        var orders = await _context.Order
-            .Find(o => o.UserId == userId)
-            .SortByDescending(order => order.CreatedAt)
-            .ToListAsync();
-
-        return orders.Select(MapToResponse).ToList();
-    }
-
-    public async Task<OrderResponse?> GetOrderByIdAsync(string userId, string orderId)
-    {
-        if (!ObjectId.TryParse(
-                orderId,
-                out var orderObjectId))
-        {
-            return null;
-        }
-
-        var order = await _context.Order
-    .Find(o =>
-        o.Id == orderObjectId &&
-        o.UserId == userId)
-    .FirstOrDefaultAsync();
-
-        return order is null ? null : MapToResponse(order);
-    }
-
-    public async Task<OrderResponse?> ConfirmOrderAsync(string orderId)
-    {
-        if (!ObjectId.TryParse(orderId, out var orderObjectId))
-            return null;
-
-        using var session = await _context.Client.StartSessionAsync();
-        session.StartTransaction();
-
-        var committed = false;
+        var response = new ApiResponse<OrderResponse>();
 
         try
         {
-            var order = await _context.Order
-                .Find(session, o => o.Id == orderObjectId)
-                .FirstOrDefaultAsync();
+            if (!ObjectId.TryParse(orderId, out var orderObjectId))
+                return response.ErrorResponse("Invalid Order ID.");
 
-            if (order is null || order.Status != OrderStatus.Pending)
-                return null;
+            using var session = await _context.Client.StartSessionAsync();
+            session.StartTransaction();
 
-            // Convert each reservation into a completed stock deduction.
-            foreach (var item in order.Items)
+            var committed = false;
+
+            try
             {
-                if (!ObjectId.TryParse(item.ProductId, out var productObjectId))
-                    return null;
+                var order = await _context.Order
+                    .Find(session, o => o.Id == orderObjectId)
+                    .FirstOrDefaultAsync();
 
-                var filter = Builders<Inventory>.Filter.And(
-                    Builders<Inventory>.Filter.Eq(
-                        inventory => inventory.ProductId, productObjectId),
-                    Builders<Inventory>.Filter.Gte(
-                        inventory => inventory.ReservedQuantity, item.Quantity),
-                    Builders<Inventory>.Filter.Gte(
-                        inventory => inventory.OnHandQuantity, item.Quantity));
+                if (order is null)
+                    return response.ErrorResponse("Order not found.");
 
-                var update = Builders<Inventory>.Update
-                    .Inc(inventory => inventory.OnHandQuantity, -item.Quantity)
-                    .Inc(inventory => inventory.ReservedQuantity, -item.Quantity)
-                    .Set(inventory => inventory.UpdatedAt, DateTime.UtcNow);
-                var option = new FindOneAndUpdateOptions<Inventory>
+                if (order.Status != OrderStatus.Pending)
+                    return response.ErrorResponse("Only pending orders can be confirmed.");
+
+                foreach (var item in order.Items)
                 {
-                    ReturnDocument = ReturnDocument.After
-                };
-                var updatedInventory = await _context.Inventory.FindOneAndUpdateAsync(
-                    session, filter, update, option);
+                    if (!ObjectId.TryParse(item.ProductId, out var productObjectId))
+                        return response.ErrorResponse("Invalid Product ID in order.");
 
-                if (updatedInventory is null)
-                    return null;
-                var inventoryTransaction = new InventoryTransaction
-                {
-                    ProductId = productObjectId,
-                    Type = InventoryTransactionType.Sale,
-                    OnHandChange = -item.Quantity,
-                    ReservedChange = -item.Quantity,
-                    OnHandAfter = updatedInventory.OnHandQuantity,
-                    ReservedAfter = updatedInventory.ReservedQuantity,
-                    Reason = "Order confirmed",
-                    ReferenceId = order.Id,
-                    CreatedAt = DateTime.UtcNow
-                };
+                    var filter = Builders<Inventory>.Filter.And(
+                        Builders<Inventory>.Filter.Eq(
+                            inventory => inventory.ProductId, productObjectId),
+                        Builders<Inventory>.Filter.Gte(
+                            inventory => inventory.ReservedQuantity, item.Quantity),
+                        Builders<Inventory>.Filter.Gte(
+                            inventory => inventory.OnHandQuantity, item.Quantity));
 
-                await _context.InventoryTransaction.InsertOneAsync(
-                    session,
-                    inventoryTransaction);
-            }
-
-            var orderUpdate = Builders<Order>.Update
-                .Set(o => o.Status, OrderStatus.Confirmed)
-                .Set(o => o.UpdatedAt, DateTime.UtcNow);
-
-            var orderResult = await _context.Order.UpdateOneAsync(
-                session,
-                o => o.Id == orderObjectId &&
-                o.Status == OrderStatus.Pending,
-                orderUpdate);
-
-            if (orderResult.ModifiedCount != 1) return null;
-
-            await session.CommitTransactionAsync();
-            committed = true;
-
-            order.Status = OrderStatus.Confirmed;
-            order.UpdatedAt = DateTime.UtcNow;
-
-            return MapToResponse(order);
-        }
-        finally
-        {
-            if (!committed && session.IsInTransaction)
-                await session.AbortTransactionAsync();
-        }
-    }
-    public async Task<OrderResponse?> UpdateAdminOrderStatusAsync(
-        string orderId,
-        OrderStatus newStatus)
-    {
-        if (!ObjectId.TryParse(orderId, out var orderObjectId))
-            return null;
-        var order = await _context.Order
-            .Find(o => o.Id == orderObjectId)
-            .FirstOrDefaultAsync();
-        if (order is null)
-            return null;
-        var isValidTransition =
-            (order.Status == OrderStatus.Confirmed &&
-             newStatus == OrderStatus.Processing) ||
-            (order.Status == OrderStatus.Processing &&
-             newStatus == OrderStatus.Shipped) ||
-            (order.Status == OrderStatus.Shipped &&
-             newStatus == OrderStatus.Delivered);
-
-        if (!isValidTransition)
-            return null;
-
-        var filter = Builders<Order>.Filter.And(
-            Builders<Order>.Filter.Eq(o => o.Id, orderObjectId),
-            Builders<Order>.Filter.Eq(o => o.Status, order.Status)
-        );
-
-        var update = Builders<Order>.Update
-            .Set(o => o.Status, newStatus)
-            .Set(o => o.UpdatedAt, DateTime.UtcNow);
-
-        var options = new FindOneAndUpdateOptions<Order>
-        {
-            ReturnDocument = ReturnDocument.After
-        };
-
-        var updatedOrder = await _context.Order.FindOneAndUpdateAsync(
-            filter,
-            update,
-            options
-        );
-
-        return updatedOrder is null
-            ? null
-            : MapToResponse(updatedOrder);
-    }
-    public async Task<OrderResponse?> CancelOrderAsync(
-        string orderId,
-        string? requestingUserId = null)
-    {
-        if (!ObjectId.TryParse(orderId, out var orderObjectId))
-            return null;
-
-        using var session = await _context.Client.StartSessionAsync();
-        session.StartTransaction();
-
-        var committed = false;
-
-        try
-        {
-            var filter = Builders<Order>.Filter.And(
-                Builders<Order>.Filter.Eq(o => o.Id, orderObjectId),
-                Builders<Order>.Filter.In(
-                    o => o.Status,
-                    new[] { OrderStatus.Pending, OrderStatus.Confirmed }),
-                requestingUserId is null
-                    ? Builders<Order>.Filter.Empty
-                    : Builders<Order>.Filter.Eq(o => o.UserId, requestingUserId));
-
-            var order = await _context.Order
-                .Find(session, filter)
-                .FirstOrDefaultAsync();
-
-            if (order is null)
-                return null;
-
-            foreach (var item in order.Items)
-            {
-                if (!ObjectId.TryParse(item.ProductId, out var productObjectId))
-                    return null;
-
-                var inventoryFilter = Builders<Inventory>.Filter.Eq(inventory => inventory.ProductId, productObjectId);
-
-                var inventoryUpdate =
-                    Builders<Inventory>.Update
+                    var update = Builders<Inventory>.Update
+                        .Inc(inventory => inventory.OnHandQuantity, -item.Quantity)
+                        .Inc(inventory => inventory.ReservedQuantity, -item.Quantity)
                         .Set(inventory => inventory.UpdatedAt, DateTime.UtcNow);
 
-                if (order.Status == OrderStatus.Pending)
-                {
-                    inventoryFilter = Builders<Inventory>.Filter.And(
-                        inventoryFilter,
-                        Builders<Inventory>.Filter.Gte(
-                            inventory => inventory.ReservedQuantity,
-                            item.Quantity));
+                    var option = new FindOneAndUpdateOptions<Inventory>
+                    {
+                        ReturnDocument = ReturnDocument.After
+                    };
 
-                    inventoryUpdate = inventoryUpdate.Inc(
-                        inventory => inventory.ReservedQuantity,
-                        -item.Quantity);
+                    var updatedInventory = await _context.Inventory.FindOneAndUpdateAsync(
+                        session, filter, update, option);
+
+                    if (updatedInventory is null)
+                        return response.ErrorResponse(
+                            "Unable to confirm order because inventory reservation is invalid.");
+
+                    var inventoryTransaction = new InventoryTransaction
+                    {
+                        ProductId = productObjectId,
+                        Type = InventoryTransactionType.Sale,
+                        OnHandChange = -item.Quantity,
+                        ReservedChange = -item.Quantity,
+                        OnHandAfter = updatedInventory.OnHandQuantity,
+                        ReservedAfter = updatedInventory.ReservedQuantity,
+                        Reason = "Order confirmed",
+                        ReferenceId = order.Id,
+                        CreatedAt = DateTime.UtcNow
+                    };
+
+                    await _context.InventoryTransaction.InsertOneAsync(
+                        session, inventoryTransaction);
                 }
-                else if (order.Status == OrderStatus.Confirmed)
-                {
-                    // Confirmation already deducted the stock.
-                    inventoryUpdate = inventoryUpdate.Inc(
-                        inventory => inventory.OnHandQuantity,
-                        item.Quantity);
-                }
-                var inventoryOption = new FindOneAndUpdateOptions<Inventory>
-                {
-                    ReturnDocument = ReturnDocument.After
-                };
-                var updatedInventory = await _context.Inventory.FindOneAndUpdateAsync(
+
+                var orderUpdate = Builders<Order>.Update
+                    .Set(o => o.Status, OrderStatus.Confirmed)
+                    .Set(o => o.UpdatedAt, DateTime.UtcNow);
+
+                var orderResult = await _context.Order.UpdateOneAsync(
                     session,
-                    inventoryFilter,
-                    inventoryUpdate,
-                    inventoryOption);
+                    o => o.Id == orderObjectId &&
+                         o.Status == OrderStatus.Pending,
+                    orderUpdate);
 
-                if (updatedInventory is null)
-                {
-                    return null;
-                }
-                var inventoryTransaction = new InventoryTransaction
-                {
-                    ProductId = productObjectId,
-                    OnHandAfter = updatedInventory.OnHandQuantity,
-                    ReservedAfter = updatedInventory.ReservedQuantity,
-                    ReferenceId = order.Id,
-                    CreatedAt = DateTime.UtcNow
-                };
+                if (orderResult.ModifiedCount != 1)
+                    return response.ErrorResponse("Order status could not be updated.");
 
-                if (order.Status == OrderStatus.Pending)
-                {
-                    inventoryTransaction.Type = InventoryTransactionType.ReservationReleased;
-                    inventoryTransaction.OnHandChange = 0;
-                    inventoryTransaction.ReservedChange = -item.Quantity;
-                    inventoryTransaction.Reason = "Order cancelled - reservation released";
-                }
-                else if (order.Status == OrderStatus.Confirmed)
-                {
-                    inventoryTransaction.Type = InventoryTransactionType.StockRestored;
-                    inventoryTransaction.OnHandChange = item.Quantity;
-                    inventoryTransaction.ReservedChange = 0;
-                    inventoryTransaction.Reason = "Order cancelled - stock restored";
-                }
+                await session.CommitTransactionAsync();
+                committed = true;
 
-                await _context.InventoryTransaction.InsertOneAsync(
-                    session,
-                    inventoryTransaction);
+                order.Status = OrderStatus.Confirmed;
+                order.UpdatedAt = DateTime.UtcNow;
+
+                return ApiResponse<OrderResponse>.SuccessResponse(
+                    MapToResponse(order),
+                    "Order confirmed successfully");
             }
-            var orderFilter = Builders<Order>.Filter.And(
-                Builders<Order>.Filter.Eq((o) => o.Id, orderObjectId),
-                Builders<Order>.Filter.Eq((o) => o.Status, order.Status)
+            finally
+            {
+                if (!committed && session.IsInTransaction)
+                    await session.AbortTransactionAsync();
+            }
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("Failed to confirm order");
+        }
+    }
+    public async Task<ApiResponse<OrderResponse>> UpdateAdminOrderStatusAsync(string orderId, OrderStatus newStatus)
+    {
+        var response = new ApiResponse<OrderResponse>();
+        try
+        {
+            if (!ObjectId.TryParse(orderId, out var orderObjectId))
+                return response.ErrorResponse("Invalid Order ID.");
+            var order = await _context.Order
+                .Find(o => o.Id == orderObjectId)
+                .FirstOrDefaultAsync();
+            if (order is null)
+                return response.ErrorResponse("Order not found.");
+            var isValidTransition =
+                (order.Status == OrderStatus.Confirmed &&
+                 newStatus == OrderStatus.Processing) ||
+                (order.Status == OrderStatus.Processing &&
+                 newStatus == OrderStatus.Shipped) ||
+                (order.Status == OrderStatus.Shipped &&
+                 newStatus == OrderStatus.Delivered);
+            if (!isValidTransition)
+                return response.ErrorResponse("Invalid order status transition.");
+            var filter = Builders<Order>.Filter.And(
+                Builders<Order>.Filter.Eq(o => o.Id, orderObjectId),
+                Builders<Order>.Filter.Eq(o => o.Status, order.Status)
             );
-            var orderUpdate = Builders<Order>.Update
-                .Set(o => o.Status, OrderStatus.Cancelled)
+            var update = Builders<Order>.Update
+                .Set(o => o.Status, newStatus)
                 .Set(o => o.UpdatedAt, DateTime.UtcNow);
-            var orderResult = await _context.Order.UpdateOneAsync(
-                session,
-                orderFilter,
-                orderUpdate
+            var options = new FindOneAndUpdateOptions<Order>
+            {
+                ReturnDocument = ReturnDocument.After
+            };
+            var updatedOrder = await _context.Order.FindOneAndUpdateAsync(
+                filter,
+                update,
+                options);
+            if (updatedOrder is null)
+                return response.ErrorResponse("Order status could not be updated.");
+            return ApiResponse<OrderResponse>.SuccessResponse(MapToResponse(updatedOrder), "Order status updated successfully");
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("Failed to update order status");
+        }
+    }
+    public async Task<ApiResponse<OrderResponse>> CancelOrderAsync(string orderId, string? requestingUserId = null)
+    {
+        var response = new ApiResponse<OrderResponse>();
+
+        try
+        {
+            if (!ObjectId.TryParse(orderId, out var orderObjectId))
+                return response.ErrorResponse("Invalid Order ID.");
+
+            using var session = await _context.Client.StartSessionAsync();
+            session.StartTransaction();
+
+            var committed = false;
+
+            try
+            {
+                var filter = Builders<Order>.Filter.And(
+                    Builders<Order>.Filter.Eq(o => o.Id, orderObjectId),
+                    Builders<Order>.Filter.In(
+                        o => o.Status,
+                        new[] { OrderStatus.Pending, OrderStatus.Confirmed }),
+                    requestingUserId is null
+                        ? Builders<Order>.Filter.Empty
+                        : Builders<Order>.Filter.Eq(o => o.UserId, requestingUserId));
+
+                var order = await _context.Order
+                    .Find(session, filter)
+                    .FirstOrDefaultAsync();
+
+                if (order is null)
+                    return response.ErrorResponse(
+                        "Order not found or cannot be cancelled.");
+
+                foreach (var item in order.Items)
+                {
+                    if (!ObjectId.TryParse(item.ProductId, out var productObjectId))
+                        return response.ErrorResponse("Invalid Product ID in order.");
+
+                    var inventoryFilter = Builders<Inventory>.Filter.Eq(
+                        inventory => inventory.ProductId,
+                        productObjectId);
+
+                    var inventoryUpdate = Builders<Inventory>.Update
+                        .Set(inventory => inventory.UpdatedAt, DateTime.UtcNow);
+
+                    if (order.Status == OrderStatus.Pending)
+                    {
+                        inventoryFilter = Builders<Inventory>.Filter.And(
+                            inventoryFilter,
+                            Builders<Inventory>.Filter.Gte(
+                                inventory => inventory.ReservedQuantity,
+                                item.Quantity));
+
+                        inventoryUpdate = inventoryUpdate.Inc(
+                            inventory => inventory.ReservedQuantity,
+                            -item.Quantity);
+                    }
+                    else if (order.Status == OrderStatus.Confirmed)
+                    {
+                        inventoryUpdate = inventoryUpdate.Inc(
+                            inventory => inventory.OnHandQuantity,
+                            item.Quantity);
+                    }
+
+                    var inventoryOption = new FindOneAndUpdateOptions<Inventory>
+                    {
+                        ReturnDocument = ReturnDocument.After
+                    };
+
+                    var updatedInventory = await _context.Inventory.FindOneAndUpdateAsync(
+                        session,
+                        inventoryFilter,
+                        inventoryUpdate,
+                        inventoryOption);
+
+                    if (updatedInventory is null)
+                        return response.ErrorResponse(
+                            "Unable to cancel order because inventory could not be updated.");
+
+                    var inventoryTransaction = new InventoryTransaction
+                    {
+                        ProductId = productObjectId,
+                        OnHandAfter = updatedInventory.OnHandQuantity,
+                        ReservedAfter = updatedInventory.ReservedQuantity,
+                        ReferenceId = order.Id,
+                        CreatedAt = DateTime.UtcNow
+                    };
+
+                    if (order.Status == OrderStatus.Pending)
+                    {
+                        inventoryTransaction.Type =
+                            InventoryTransactionType.ReservationReleased;
+                        inventoryTransaction.OnHandChange = 0;
+                        inventoryTransaction.ReservedChange = -item.Quantity;
+                        inventoryTransaction.Reason =
+                            "Order cancelled - reservation released";
+                    }
+                    else if (order.Status == OrderStatus.Confirmed)
+                    {
+                        inventoryTransaction.Type =
+                            InventoryTransactionType.StockRestored;
+                        inventoryTransaction.OnHandChange = item.Quantity;
+                        inventoryTransaction.ReservedChange = 0;
+                        inventoryTransaction.Reason =
+                            "Order cancelled - stock restored";
+                    }
+
+                    await _context.InventoryTransaction.InsertOneAsync(
+                        session,
+                        inventoryTransaction);
+                }
+
+                var orderFilter = Builders<Order>.Filter.And(
+                    Builders<Order>.Filter.Eq(o => o.Id, orderObjectId),
+                    Builders<Order>.Filter.Eq(o => o.Status, order.Status)
                 );
 
-            if (orderResult.ModifiedCount != 1)
-            {
-                return null;
+                var orderUpdate = Builders<Order>.Update
+                    .Set(o => o.Status, OrderStatus.Cancelled)
+                    .Set(o => o.UpdatedAt, DateTime.UtcNow);
+
+                var orderResult = await _context.Order.UpdateOneAsync(
+                    session,
+                    orderFilter,
+                    orderUpdate);
+
+                if (orderResult.ModifiedCount != 1)
+                    return response.ErrorResponse("Order cancellation failed.");
+
+                await session.CommitTransactionAsync();
+                committed = true;
+
+                order.Status = OrderStatus.Cancelled;
+                order.UpdatedAt = DateTime.UtcNow;
+
+                return ApiResponse<OrderResponse>.SuccessResponse(
+                    MapToResponse(order),
+                    "Order cancelled successfully");
             }
-
-            await session.CommitTransactionAsync();
-            committed = true;
-
-            order.Status = OrderStatus.Cancelled;
-            order.UpdatedAt = DateTime.UtcNow;
-
-            return MapToResponse(order);
+            finally
+            {
+                if (!committed && session.IsInTransaction)
+                    await session.AbortTransactionAsync();
+            }
         }
-        finally
+        catch (Exception)
         {
-            if (!committed && session.IsInTransaction)
-                await session.AbortTransactionAsync();
+            return response.ErrorResponse("Failed to cancel order");
         }
     }
-    public async Task<OrderResponse?> UpdateOrderStatusAsync(
-        string orderId,
-        OrderStatus status,
-        string userId,
-        bool isAdmin)
+    public async Task<ApiResponse<OrderResponse>> UpdateOrderStatusAsync(string orderId, OrderStatus status, string userId, bool isAdmin)
     {
-        switch (status)
+        var response = new ApiResponse<OrderResponse>();
+        try
         {
-            case OrderStatus.Confirmed:
-                if (!isAdmin)
-                    return null;
+            switch (status)
+            {
+                case OrderStatus.Confirmed:
+                    if (!isAdmin)
+                        return response.ErrorResponse(
+                            "Only admins can confirm orders.");
 
-                return await ConfirmOrderAsync(orderId);
+                    return await ConfirmOrderAsync(orderId);
 
-            case OrderStatus.Cancelled:
-                return await CancelOrderAsync(orderId, userId);
+                case OrderStatus.Cancelled:
+                    return await CancelOrderAsync(orderId, userId);
 
-            case OrderStatus.Processing:
-            case OrderStatus.Shipped:
-            case OrderStatus.Delivered:
-                if (!isAdmin)
-                    return null;
+                case OrderStatus.Processing:
+                case OrderStatus.Shipped:
+                case OrderStatus.Delivered:
+                    if (!isAdmin)
+                        return response.ErrorResponse(
+                            "Only admins can update order status.");
 
-                return await UpdateAdminOrderStatusAsync(
-                    orderId, status);
+                    return await UpdateAdminOrderStatusAsync(
+                        orderId,
+                        status);
 
-            default:
-                return null;
+                default:
+                    return response.ErrorResponse("Invalid order status.");
+            }
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("Failed to update order status");
         }
     }
-    public async Task<List<MonthlyRevenueResponse>> GetMonthlyRevenueResponsesAsync()
+    public async Task<ApiResponse<List<MonthlyRevenueResponse>>> GetMonthlyRevenueResponsesAsync()
     {
-        var monthlyRevenue = await _context.Order
-            .Aggregate()
-            .Match(order => order.Status != OrderStatus.Cancelled)
-            .Group(order => new
-            {
-                order.CreatedAt.Year,
-                order.CreatedAt.Month
-            },
-            group => new MonthlyRevenueResponse
-            {
-                Year = group.Key.Year,
-                Month = group.Key.Month,
-                Revenue = group.Sum(order => order.Total)
-            }).SortBy(result => result.Year).ThenBy(result => result.Month).ToListAsync();
-
-        return monthlyRevenue;
-    }
-    public async Task<AdminDashboardResponse> GetAdminDashboardAsync()
-    {
-        var totalOrders = (int)await _context.Order.CountDocumentsAsync(
-            FilterDefinition<Order>.Empty
-        );
-
-        var validOrdersFilter = Builders<Order>.Filter.Ne(
-            order => order.Status,
-            OrderStatus.Cancelled
-        );
-
-        var revenueSummary = await _context.Order
-            .Aggregate()
-            .Match(validOrdersFilter)
-            .Group(
-                _ => 1,
-                group => new
-                {
-                    TotalRevenue = group.Sum(order => order.Total),
-                    OrderCount = group.Count()
-                })
-            .FirstOrDefaultAsync();
-
-        var totalRevenue = revenueSummary?.TotalRevenue ?? 0m;
-        var validOrderCount = revenueSummary?.OrderCount ?? 0;
-
-        var averageOrderValue = validOrderCount > 0
-            ? totalRevenue / validOrderCount
-            : 0m;
-        var totalCustomers = (int)await _context.Users.CountDocumentsAsync(
-            user => user.Role == UserRole.Customer && user.IsActive
-        );
-        return new AdminDashboardResponse
+        var response = new ApiResponse<List<MonthlyRevenueResponse>>();
+        try
         {
-            TotalRevenue = totalRevenue,
-            TotalOrders = totalOrders,
-            TotalCustomers = totalCustomers,
-            AverageOrderValue = averageOrderValue
-        };
-    }
-    public async Task<List<CategoryRevenueResponse>> GetCategoryRevenueResponsesAsync()
-    {
-        var validOrders = await _context.Order
-        .Find(order => order.Status != OrderStatus.Cancelled)
-        .ToListAsync();
+            var monthlyRevenue = await _context.Order
+                .Aggregate()
+                .Match(order => order.Status != OrderStatus.Cancelled)
+                .Group(
+                    order => new
+                    {
+                        order.CreatedAt.Year,
+                        order.CreatedAt.Month
+                    },
+                    group => new MonthlyRevenueResponse
+                    {
+                        Year = group.Key.Year,
+                        Month = group.Key.Month,
+                        Revenue = group.Sum(order => order.Total)
+                    })
+                .SortBy(result => result.Year)
+                .ThenBy(result => result.Month)
+                .ToListAsync();
 
-        var productIds = validOrders
-            .SelectMany(order => order.Items)
-            .Select(item => item.ProductId)
-            .Where(id => ObjectId.TryParse(id, out _))
-            .Select(ObjectId.Parse)
-            .Distinct()
-            .ToList();
-
-        if (productIds.Count == 0)
-        {
-            return new List<CategoryRevenueResponse>();
+            return ApiResponse<List<MonthlyRevenueResponse>>.SuccessResponse(
+                monthlyRevenue,
+                "Monthly revenue retrieved successfully");
         }
-        // 3. Fetch the matching products.
-        var products = await _context.Products
-            .Find(product => productIds.Contains(product.Id))
-            .ToListAsync();
-
-        var productCategories = products.ToDictionary(product => product.Id.ToString(), product => product.MainCategory);
-        var categoryRevenue = validOrders
-            .SelectMany(order => order.Items)
-            .Where(item => productCategories.ContainsKey(item.ProductId))
-            .GroupBy(item => productCategories[item.ProductId],
-          StringComparer.OrdinalIgnoreCase)
-            .Select(group => new
-            {
-                Category = group.Key,
-                Revenue = group.Sum(item => item.LineTotal)
-            })
-            .ToList();
-        var totalRevenue = categoryRevenue.Sum(p => p.Revenue);
-        if (totalRevenue <= 0)
-            return new List<CategoryRevenueResponse>();
-
-        // 6. Calculate each category's percentage.
-        return categoryRevenue
-            .Select(item => new CategoryRevenueResponse
-            {
-                Category = item.Category,
-                Revenue = item.Revenue,
-                Percentage = Math.Round(
-                    item.Revenue / totalRevenue * 100,
-                    2
-                )
-            })
-            .OrderByDescending(item => item.Revenue)
-            .ToList();
-    }
-    public async Task<OrderDetailResponse?> GetAdminOrderByIdAsync(
-    string orderId)
-    {
-        if (!ObjectId.TryParse(orderId, out var orderObjectId))
-            return null;
-
-        var order = await _context.Order
-            .Find(o => o.Id == orderObjectId)
-            .FirstOrDefaultAsync();
-
-        if (order is null)
-            return null;
-
-        User? customer = null;
-
-        if (ObjectId.TryParse(order.UserId, out var userObjectId))
+        catch (Exception)
         {
-            customer = await _context.Users
-                .Find(u => u.Id == userObjectId)
+            return response.ErrorResponse(
+                "Failed to retrieve monthly revenue");
+        }
+    }
+    public async Task<ApiResponse<AdminDashboardResponse>> GetAdminDashboardAsync()
+    {
+        var response = new ApiResponse<AdminDashboardResponse>();
+        try
+        {
+            var totalOrders = (int)await _context.Order.CountDocumentsAsync(
+                FilterDefinition<Order>.Empty
+            );
+            var validOrdersFilter = Builders<Order>.Filter.Ne(
+                order => order.Status,
+                OrderStatus.Cancelled
+            );
+            var revenueSummary = await _context.Order
+                .Aggregate()
+                .Match(validOrdersFilter)
+                .Group(
+                    _ => 1,
+                    group => new
+                    {
+                        TotalRevenue = group.Sum(order => order.Total),
+                        OrderCount = group.Count()
+                    })
                 .FirstOrDefaultAsync();
+            var totalRevenue = revenueSummary?.TotalRevenue ?? 0m;
+            var validOrderCount = revenueSummary?.OrderCount ?? 0;
+            var averageOrderValue = validOrderCount > 0
+                ? totalRevenue / validOrderCount
+                : 0m;
+            var totalCustomers = (int)await _context.Users.CountDocumentsAsync(
+                user => user.Role == UserRole.Customer && user.IsActive
+            );
+            var dashboard = new AdminDashboardResponse
+            {
+                TotalRevenue = totalRevenue,
+                TotalOrders = totalOrders,
+                TotalCustomers = totalCustomers,
+                AverageOrderValue = averageOrderValue
+            };
+            return ApiResponse<AdminDashboardResponse>.SuccessResponse(
+                dashboard,
+                "Admin dashboard retrieved successfully");
         }
-
-        return new OrderDetailResponse
+        catch (Exception)
         {
-            Order = MapToResponse(order),
-            CustomerName = customer?.Name ?? string.Empty,
-            CustomerEmail = customer?.Email ?? string.Empty
-        };
+            return response.ErrorResponse(
+                "Failed to retrieve admin dashboard");
+        }
+    }
+    public async Task<ApiResponse<List<CategoryRevenueResponse>>> GetCategoryRevenueResponsesAsync()
+    {
+        var response = new ApiResponse<List<CategoryRevenueResponse>>();
+        try
+        {
+            var validOrders = await _context.Order
+                .Find(order => order.Status != OrderStatus.Cancelled)
+                .ToListAsync();
+            var productIds = validOrders
+                .SelectMany(order => order.Items)
+                .Select(item => item.ProductId)
+                .Where(id => ObjectId.TryParse(id, out _))
+                .Select(ObjectId.Parse)
+                .Distinct()
+                .ToList();
+            if (productIds.Count == 0)
+                return ApiResponse<List<CategoryRevenueResponse>>.SuccessResponse(new List<CategoryRevenueResponse>(), "No category revenue data available");
+            var products = await _context.Products
+                .Find(product => productIds.Contains(product.Id))
+                .ToListAsync();
+            var productCategories = products.ToDictionary(
+                product => product.Id.ToString(),
+                product => product.MainCategory);
+            var categoryRevenue = validOrders
+                .SelectMany(order => order.Items)
+                .Where(item => productCategories.ContainsKey(item.ProductId))
+                .GroupBy(
+                    item => productCategories[item.ProductId],
+                    StringComparer.OrdinalIgnoreCase)
+                .Select(group => new
+                {
+                    Category = group.Key,
+                    Revenue = group.Sum(item => item.LineTotal)
+                })
+                .ToList();
+            var totalRevenue = categoryRevenue.Sum(item => item.Revenue);
+            if (totalRevenue <= 0)
+                return ApiResponse<List<CategoryRevenueResponse>>.SuccessResponse(
+                    new List<CategoryRevenueResponse>(),
+                    "No category revenue data available");
+            var result = categoryRevenue
+                .Select(item => new CategoryRevenueResponse
+                {
+                    Category = item.Category,
+                    Revenue = item.Revenue,
+                    Percentage = Math.Round(
+                        item.Revenue / totalRevenue * 100,
+                        2)
+                })
+                .OrderByDescending(item => item.Revenue)
+                .ToList();
+            return ApiResponse<List<CategoryRevenueResponse>>.SuccessResponse(
+                result,
+                "Category revenue retrieved successfully");
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse(
+                "Failed to retrieve category revenue");
+        }
+    }
+    public async Task<ApiResponse<OrderDetailResponse>> GetAdminOrderByIdAsync(string orderId)
+    {
+        var response = new ApiResponse<OrderDetailResponse>();
+        try
+        {
+            if (!ObjectId.TryParse(orderId, out var orderObjectId))
+                return response.ErrorResponse("Invalid Order ID.");
+            var order = await _context.Order
+                .Find(o => o.Id == orderObjectId)
+                .FirstOrDefaultAsync();
+            if (order is null)
+                return response.ErrorResponse("Order not found.");
+            User? customer = null;
+            if (!string.IsNullOrWhiteSpace(order.UserId))
+            {
+                customer = await _context.Users
+                    .Find(u => u.Id == order.UserId)
+                    .FirstOrDefaultAsync();
+            }
+            var result = new OrderDetailResponse
+            {
+                Order = MapToResponse(order),
+                CustomerName = customer?.Name ?? string.Empty,
+                CustomerEmail = customer?.Phone ?? string.Empty
+            };
+            return ApiResponse<OrderDetailResponse>.SuccessResponse(
+                result,
+                "Order details retrieved successfully");
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse(
+                "Failed to retrieve order details");
+        }
     }
 }

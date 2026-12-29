@@ -5,12 +5,14 @@ namespace backend.Models.DTOs;
 public class RegisterRequest
 {
     [Required]
-    [StringLength(100,MinimumLength =2)]
+    [StringLength(100, MinimumLength = 2)]
     public string name { get; set; } = string.Empty;
+
     [Required]
-    [EmailAddress]
-    [StringLength(254)]
-    public string email { get; set; } = string.Empty;
+    [Phone]
+    [StringLength(20)]
+    public string phone { get; set; } = string.Empty;
+
     [Required]
     [MinLength(8)]
     [StringLength(128)]

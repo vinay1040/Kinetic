@@ -20,13 +20,9 @@ export const AddressCard = ({
   return (
     <Card
       className={`h-full transition-all duration-200 ${
-        onSelect
-          ? "cursor-pointer hover:!border-blue-300 hover:shadow-sm"
-          : ""
+        onSelect ? "cursor-pointer hover:!border-blue-300 hover:shadow-sm" : ""
       } ${
-        selected
-          ? "!border-blue-500 !bg-blue-50 shadow-sm"
-          : "border-slate-200"
+        selected ? "!border-blue-500 !bg-blue-50 shadow-sm" : "border-slate-200"
       }`}
       onClick={() => onSelect?.(address.id)}
     >
@@ -34,13 +30,9 @@ export const AddressCard = ({
         <div className="flex min-w-0 items-center gap-2">
           <MapPin size={18} className="shrink-0 text-slate-500" />
 
-          <span className="font-medium text-slate-800">
-            {address.label}
-          </span>
+          <span className="font-medium text-slate-800">{address.label}</span>
 
-          {address.isDefault && (
-            <Tag color="blue">Default</Tag>
-          )}
+          {address.isDefault && <Tag color="blue">Default</Tag>}
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -82,12 +74,6 @@ export const AddressCard = ({
       </div>
 
       <div className="mt-4 space-y-1.5 text-sm text-slate-600">
-        <p className="font-semibold text-slate-800">
-          {address.fullName}
-        </p>
-
-        <p>{address.phone}</p>
-
         <p>
           {address.addressLine1}
           {address.addressLine2 && `, ${address.addressLine2}`}

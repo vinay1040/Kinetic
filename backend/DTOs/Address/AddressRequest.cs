@@ -9,16 +9,6 @@ public class AddressRequest
     [Required]
     [StringLength(50)]
     public string Label { get; set; } = "Home";
-
-    [Required]
-    [StringLength(100)]
-    public string FullName { get; set; } = string.Empty;
-
-    [Required]
-    [Phone]
-    [StringLength(20)]
-    public string Phone { get; set; } = string.Empty;
-
     [Required]
     [StringLength(150)]
     public string AddressLine1 { get; set; } = string.Empty;

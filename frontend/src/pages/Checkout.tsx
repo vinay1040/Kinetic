@@ -40,8 +40,6 @@ const Checkout = () => {
 
   const addAddress = useAddAddress();
   const createOrder = useCreateOrder();
-
-  // Select the default address, or the first address.
   useEffect(() => {
     if (selectedAddressId || addresses.length === 0) return;
 
@@ -55,8 +53,6 @@ const Checkout = () => {
     const request: AddressRequest = {
       ...values,
       label: values.label.trim(),
-      fullName: values.fullName.trim(),
-      phone: values.phone.trim(),
       addressLine1: values.addressLine1.trim(),
       addressLine2: values.addressLine2.trim(),
       city: values.city.trim(),

@@ -1,10 +1,10 @@
-
 using backend.data;
 using backend.Models;
 using backend.Models.DTOs;
 using MongoDB.Driver;
 using MongoDB.Bson;
 using backend.Configuration;
+using backend.DTOs.Common;
 
 namespace backend.Services;
 
@@ -22,327 +22,442 @@ public class AuthService
         _jwtSetting = jwtSettings;
 
     }
-    public async Task<bool> Register(RegisterRequest request)
+    public async Task<ApiResponse<object>> Register(RegisterRequest request)
     {
-        var normalizeEmail = request.email.Trim().ToLowerInvariant();
+        var response = new ApiResponse<object>();
+
+        var normalizedPhone = request.phone.Trim();
+
         var existingUser = await _dbcontext.Users
-            .Find(user => user.Email == normalizeEmail)
+            .Find(user => user.Phone == normalizedPhone)
             .FirstOrDefaultAsync();
-        if (existingUser is not null) return false;
+
+        if (existingUser is not null)
+            return response.ErrorResponse("Phone number is already registered.");
 
         var user = new User
         {
-            Name = request.name,
-            Email = normalizeEmail,
+            Name = request.name.Trim(),
+            Phone = normalizedPhone,
             Role = UserRole.Customer,
             IsActive = true
         };
+
         user.PasswordHash = _passwordService.HashPassword(user, request.password);
 
         try
         {
             await _dbcontext.Users.InsertOneAsync(user);
-            return true;
+
+            return ApiResponse<object>.SuccessResponse(
+                null,
+                "User registered successfully."
+            );
         }
         catch (MongoWriteException ex)
-        when (ex.WriteError?.Category == ServerErrorCategory.DuplicateKey)
+            when (ex.WriteError?.Category == ServerErrorCategory.DuplicateKey)
         {
-            return false;
+            return response.ErrorResponse("Phone number is already registered.");
         }
     }
-    public async Task<AuthTokenResult?> Login(LoginRequest request)
+    public async Task<ApiResponse<AuthTokenResult>> Login(LoginRequest request)
     {
-        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
-        var user = await _dbcontext.Users
-            .Find(user => user.Email == normalizedEmail)
-            .FirstOrDefaultAsync();
-
-        if (user is null || !user.IsActive) return null;
-        if (!_passwordService.VerifyPassword(user, request.Password, user.PasswordHash)) return null;
-        if (_passwordService.NeedsRehash(user, request.Password, user.PasswordHash))
+        var response = new ApiResponse<AuthTokenResult>();
+        try
         {
-            var newPasswordHash = _passwordService.HashPassword(
-                user,
-                request.Password
-            );
-            var parrwordUpdate = Builders<User>.Update.Set(user => user.PasswordHash, newPasswordHash);
-            await _dbcontext.Users.UpdateOneAsync(
-                existingUser => existingUser.Id == user.Id,
-                parrwordUpdate
-            );
-        }
-        var accessToken = _tokenService.GenerateToken(user);
-        var accessTokenExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSetting.ExpirationMinutes);
-        var refreshToken = _tokenService.CreateRefreshToken();
-        var refreshTokenHash = _tokenService.HashToken(refreshToken);
-        var refreshTokenExpireAt = DateTime.UtcNow.AddDays(
-            _jwtSetting.RefreshTokenExpirationDays
-        );
-        var refreshTokenEntity = new RefreshToken
-        {
-            UserId = user.Id,
-            TokenHash = refreshTokenHash,
-            ExpiresAt = refreshTokenExpireAt
-        };
 
-        await _dbcontext.RefreshTokens.InsertOneAsync(refreshTokenEntity);
+            var normalizedPhone = request.Phone.Trim();
 
-        return new AuthTokenResult
-        {
-            AccessToken = accessToken,
-            AccessTokenExpiresAt = accessTokenExpiresAt,
-            RefreshToken = refreshToken,
-            User = new UserProfileResponse
+            var user = await _dbcontext.Users
+                .Find(user => user.Phone == normalizedPhone)
+                .FirstOrDefaultAsync();
+
+            if (user is null || !user.IsActive)
+                return response.ErrorResponse("Invalid phone number or password.");
+
+            if (!_passwordService.VerifyPassword(user, request.Password, user.PasswordHash))
+                return response.ErrorResponse("Invalid phone number or password.");
+
+            if (_passwordService.NeedsRehash(user, request.Password, user.PasswordHash))
             {
-                Id = user.Id.ToString(),
-                Name = user.Name,
-                Email = user.Email,
-                Role = user.Role
-            },
-            RefreshTokenExpiresAt = refreshTokenExpireAt
-        };
-    }
-    public async Task<UserProfileResponse?> GetCurrentUser(string id)
-    {
-        if (!ObjectId.TryParse(id, out var objectId))
-        {
-            return null;
-        }
+                var newPasswordHash = _passwordService.HashPassword(user, request.Password);
 
-        var user = await _dbcontext.Users
-            .Find(user => user.Id == objectId && user.IsActive)
-            .FirstOrDefaultAsync();
+                var passwordUpdate = Builders<User>.Update
+                    .Set(user => user.PasswordHash, newPasswordHash);
 
-        if (user is null)
-        {
-            return null;
-        }
-
-        return new UserProfileResponse
-        {
-            Id = user.Id.ToString(),
-            Name = user.Name,
-            Email = user.Email,
-            Role = user.Role
-        };
-    }
-    public async Task<AuthTokenResult?> Refresh(string refreshToken)
-    {
-        var tokenHash = _tokenService.HashToken(refreshToken);
-
-        var storedToken = await _dbcontext.RefreshTokens
-            .Find(token => token.TokenHash == tokenHash)
-            .FirstOrDefaultAsync();
-
-        if (storedToken is null)
-        {
-            return null;
-        }
-
-        if (!storedToken.IsActive)
-        {
-            if (storedToken.ReplacedByTokenId.HasValue)
-            {
-                var revocationTime = DateTime.UtcNow;
-
-                var activeTokensFilter = Builders<RefreshToken>.Filter.Eq(
-                    token => token.UserId, storedToken.UserId
-                ) & Builders<RefreshToken>.Filter.Eq(
-                    token => token.RevokedAt, (DateTime?)null
-                ) & Builders<RefreshToken>.Filter.Gt(
-                    token => token.ExpiresAt, revocationTime
-                );
-
-                var revokeAllUpdate = Builders<RefreshToken>.Update
-                    .Set(token => token.RevokedAt, revocationTime);
-
-                await _dbcontext.RefreshTokens.UpdateManyAsync(
-                    activeTokensFilter,
-                    revokeAllUpdate
+                await _dbcontext.Users.UpdateOneAsync(
+                    existingUser => existingUser.Id == user.Id,
+                    passwordUpdate
                 );
             }
 
-            return null;
+            var accessToken = _tokenService.GenerateToken(user);
+            var accessTokenExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSetting.ExpirationMinutes);
+
+            var refreshToken = _tokenService.CreateRefreshToken();
+            var refreshTokenExpireAt = DateTime.UtcNow.AddDays(
+                _jwtSetting.RefreshTokenExpirationDays
+            );
+
+            var refreshTokenEntity = new RefreshToken
+            {
+                UserId = user.Id,
+                TokenHash = _tokenService.HashToken(refreshToken),
+                ExpiresAt = refreshTokenExpireAt
+            };
+
+            await _dbcontext.RefreshTokens.InsertOneAsync(refreshTokenEntity);
+
+            var result = new AuthTokenResult
+            {
+                AccessToken = accessToken,
+                AccessTokenExpiresAt = accessTokenExpiresAt,
+                RefreshToken = refreshToken,
+                RefreshTokenExpiresAt = refreshTokenExpireAt,
+                User = new UserProfileResponse
+                {
+                    Id = user.Id.ToString(),
+                    Name = user.Name,
+                    Phone = user.Phone,
+                    Role = user.Role
+                }
+            };
+
+            return ApiResponse<AuthTokenResult>.SuccessResponse(
+                result,
+                "Login successful."
+            );
         }
-
-        var user = await _dbcontext.Users
-            .Find(user => user.Id == storedToken.UserId)
-            .FirstOrDefaultAsync();
-
-        if (user is null || !user.IsActive)
+        catch (System.Exception)
         {
-            var revokeInactiveUser = Builders<RefreshToken>.Filter.Eq(
+            return response.ErrorResponse("Failed to login");
+        }
+    }
+    public async Task<ApiResponse<UserProfileResponse>> GetCurrentUser(string id)
+    {
+        var response = new ApiResponse<UserProfileResponse>();
+
+        try
+        {
+            if (!ObjectId.TryParse(id, out _))
+                return response.ErrorResponse("Invalid user ID.");
+
+            var user = await _dbcontext.Users
+                .Find(user => user.Id == id && user.IsActive)
+                .FirstOrDefaultAsync();
+
+            if (user is null)
+                return response.ErrorResponse("User not found.");
+
+            var userProfile = new UserProfileResponse
+            {
+                Id = user.Id,
+                Name = user.Name,
+                Phone = user.Phone,
+                Role = user.Role
+            };
+
+            return ApiResponse<UserProfileResponse>.SuccessResponse(
+                userProfile,
+                "User profile retrieved successfully."
+            );
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("An error occurred while retrieving the user profile.");
+        }
+    }
+    public async Task<ApiResponse<AuthTokenResult>> Refresh(string refreshToken)
+    {
+        var response = new ApiResponse<AuthTokenResult>();
+        try
+        {
+            var tokenHash = _tokenService.HashToken(refreshToken);
+
+            var storedToken = await _dbcontext.RefreshTokens
+                .Find(token => token.TokenHash == tokenHash)
+                .FirstOrDefaultAsync();
+
+            if (storedToken is null)
+                return response.ErrorResponse("Invalid or expired refresh token.");
+
+            if (!storedToken.IsActive)
+            {
+                if (!string.IsNullOrEmpty(storedToken.ReplacedByTokenId))
+                {
+                    var revocationTime = DateTime.UtcNow;
+
+                    var activeTokensFilter = Builders<RefreshToken>.Filter.Eq(
+                        token => token.UserId, storedToken.UserId
+                    ) & Builders<RefreshToken>.Filter.Eq(
+                        token => token.RevokedAt, (DateTime?)null
+                    ) & Builders<RefreshToken>.Filter.Gt(
+                        token => token.ExpiresAt, revocationTime
+                    );
+
+                    var revokeAllUpdate = Builders<RefreshToken>.Update
+                        .Set(token => token.RevokedAt, revocationTime);
+
+                    await _dbcontext.RefreshTokens.UpdateManyAsync(
+                        activeTokensFilter,
+                        revokeAllUpdate
+                    );
+                }
+
+                return response.ErrorResponse("Refresh token has already been used.");
+            }
+
+            var user = await _dbcontext.Users
+                .Find(user => user.Id == storedToken.UserId)
+                .FirstOrDefaultAsync();
+
+            if (user is null || !user.IsActive)
+            {
+                var revokeInactiveUser = Builders<RefreshToken>.Filter.Eq(
+                    token => token.Id, storedToken.Id
+                ) & Builders<RefreshToken>.Filter.Eq(
+                    token => token.RevokedAt, (DateTime?)null
+                );
+
+                var update = Builders<RefreshToken>.Update
+                    .Set(token => token.RevokedAt, DateTime.UtcNow);
+
+                await _dbcontext.RefreshTokens.UpdateOneAsync(
+                    revokeInactiveUser,
+                    update
+                );
+
+                return response.ErrorResponse("User account is inactive or unavailable.");
+            }
+
+            var now = DateTime.UtcNow;
+
+            var revokeFilters = Builders<RefreshToken>.Filter.Eq(
                 token => token.Id, storedToken.Id
             ) & Builders<RefreshToken>.Filter.Eq(
                 token => token.RevokedAt, (DateTime?)null
-            );
-            var update = Builders<RefreshToken>.Update.Set(token => token.RevokedAt, DateTime.UtcNow);
-            await _dbcontext.RefreshTokens.UpdateOneAsync(revokeInactiveUser, update);
-            return null;
-        }
-        var now = DateTime.UtcNow;
-
-        var revokeFilters = Builders<RefreshToken>.Filter.Eq(
-            token => token.Id, storedToken.Id
-        ) & Builders<RefreshToken>.Filter.Eq(
-            token => token.RevokedAt, (DateTime?)null
-        ) & Builders<RefreshToken>.Filter.Gt(
-            token => token.ExpiresAt, now
-        );
-
-        var newAccessToken = _tokenService.GenerateToken(user);
-        var accessTokenExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSetting.ExpirationMinutes);
-        var newRefreshToken = _tokenService.CreateRefreshToken();
-        var refreshTokenExpiresAt = DateTime.UtcNow.AddDays(
-            _jwtSetting.RefreshTokenExpirationDays
-        );
-        var newRefreshTokenEntity = new RefreshToken
-        {
-            UserId = user.Id,
-            TokenHash = _tokenService.HashToken(newRefreshToken),
-            ExpiresAt = refreshTokenExpiresAt
-        };
-
-        // Insert the replacement first so its ID is available.
-        await _dbcontext.RefreshTokens.InsertOneAsync(newRefreshTokenEntity);
-
-        // Revoke the old token and link it to its replacement atomically.
-        var revokeUpdate = Builders<RefreshToken>.Update
-            .Set(token => token.RevokedAt, now)
-            .Set(token => token.ReplacedByTokenId, newRefreshTokenEntity.Id);
-
-        var revokeResult = await _dbcontext.RefreshTokens.UpdateOneAsync(
-            revokeFilters,
-            revokeUpdate
-        );
-
-        if (!revokeResult.IsAcknowledged || revokeResult.ModifiedCount != 1)
-        {
-            // The replacement must not remain usable if rotation loses the race.
-            var cleanupFilter = Builders<RefreshToken>.Filter.Eq(
-                token => token.Id, newRefreshTokenEntity.Id
+            ) & Builders<RefreshToken>.Filter.Gt(
+                token => token.ExpiresAt, now
             );
 
-            var cleanupUpdate = Builders<RefreshToken>.Update
-                .Set(token => token.RevokedAt, DateTime.UtcNow);
-
-            await _dbcontext.RefreshTokens.UpdateOneAsync(
-                cleanupFilter,
-                cleanupUpdate
+            var newAccessToken = _tokenService.GenerateToken(user);
+            var accessTokenExpiresAt = DateTime.UtcNow.AddMinutes(
+                _jwtSetting.ExpirationMinutes
             );
 
-            return null;
-        }
-        return new AuthTokenResult
-        {
-            AccessToken = newAccessToken,
-            AccessTokenExpiresAt = accessTokenExpiresAt,
-            RefreshToken = newRefreshToken,
-            User = new UserProfileResponse
+            var newRefreshToken = _tokenService.CreateRefreshToken();
+            var refreshTokenExpiresAt = DateTime.UtcNow.AddDays(
+                _jwtSetting.RefreshTokenExpirationDays
+            );
+
+            var newRefreshTokenEntity = new RefreshToken
             {
-                Id = user.Id.ToString(),
-                Name = user.Name,
-                Email = user.Email,
-                Role = user.Role
-            },
-            RefreshTokenExpiresAt = refreshTokenExpiresAt
-        };
-    }
-    public async Task<bool> UpdateUser(string id, UpdateProfileRequest request)
-    {
-        if (!ObjectId.TryParse(id, out var objectId))
-        {
-            return false;
-        }
+                UserId = user.Id,
+                TokenHash = _tokenService.HashToken(newRefreshToken),
+                ExpiresAt = refreshTokenExpiresAt
+            };
 
-        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
-        var emailAlreadyUsed = await _dbcontext.Users
-            .Find(existingUser => existingUser.Email == normalizedEmail && existingUser.Id != objectId)
-            .AnyAsync();
+            await _dbcontext.RefreshTokens.InsertOneAsync(newRefreshTokenEntity);
 
-        if (emailAlreadyUsed) return false;
+            var revokeUpdate = Builders<RefreshToken>.Update
+                .Set(token => token.RevokedAt, now)
+                .Set(token => token.ReplacedByTokenId, newRefreshTokenEntity.Id);
 
-        var user = await _dbcontext.Users
-            .Find(existingUser => existingUser.Id == objectId)
-            .FirstOrDefaultAsync();
+            var revokeResult = await _dbcontext.RefreshTokens.UpdateOneAsync(
+                revokeFilters,
+                revokeUpdate
+            );
 
-        if (user is null || !user.IsActive) return false;
+            if (!revokeResult.IsAcknowledged || revokeResult.ModifiedCount != 1)
+            {
+                var cleanupFilter = Builders<RefreshToken>.Filter.Eq(
+                    token => token.Id, newRefreshTokenEntity.Id
+                );
 
-        user.Name = request.Name;
-        user.Email = request.Email.Trim().ToLowerInvariant();
+                var cleanupUpdate = Builders<RefreshToken>.Update
+                    .Set(token => token.RevokedAt, DateTime.UtcNow);
 
-        var result = await _dbcontext.Users.ReplaceOneAsync(
-            existingUser => existingUser.Id == objectId,
-            user);
+                await _dbcontext.RefreshTokens.UpdateOneAsync(
+                    cleanupFilter,
+                    cleanupUpdate
+                );
 
-        return result.IsAcknowledged && result.MatchedCount == 1;
-    }
-    public async Task<bool> Logout(string request)
-    {
-        var tokenHash = _tokenService.HashToken(request);
-        var now = DateTime.UtcNow;
-        var filters = Builders<RefreshToken>.Filter.Eq(
-            token => token.TokenHash, tokenHash
-        ) & Builders<RefreshToken>.Filter.Eq(
-            token => token.RevokedAt, (DateTime?)null
-        ) & Builders<RefreshToken>.Filter.Gt(
-            token => token.ExpiresAt, now
-        );
+                return response.ErrorResponse("Refresh token could not be renewed.");
+            }
 
-        var Update = Builders<RefreshToken>.Update.Set(token => token.RevokedAt, now);
-        var result = await _dbcontext.RefreshTokens.UpdateOneAsync(filters, Update);
+            var result = new AuthTokenResult
+            {
+                AccessToken = newAccessToken,
+                AccessTokenExpiresAt = accessTokenExpiresAt,
+                RefreshToken = newRefreshToken,
+                RefreshTokenExpiresAt = refreshTokenExpiresAt,
+                User = new UserProfileResponse
+                {
+                    Id = user.Id,
+                    Name = user.Name,
+                    Phone = user.Phone,
+                    Role = user.Role
+                }
+            };
 
-        return result.IsAcknowledged && result.MatchedCount == 1;
-    }
-
-    public async Task<bool> DeactivateUser(string id)
-    {
-        if (!ObjectId.TryParse(id, out var objectId))
-        {
-            return false;
-        }
-
-        var filter = Builders<User>.Filter.Eq(
-            user => user.Id, objectId
-        ) & Builders<User>.Filter.Eq(
-            user => user.IsActive, true
-        );
-
-        var update = Builders<User>.Update
-            .Set(user => user.IsActive, false);
-
-        var result = await _dbcontext.Users.UpdateOneAsync(
-            filter,
-            update
-        );
-
-        return result.IsAcknowledged && result.MatchedCount == 1;
-    }
-
-    public async Task<bool> ChangePasswordAsync(string id, ChangePasswordRequest request)
-    {
-        if (!ObjectId.TryParse(id, out var objectId)) return false;
-        var user = await _dbcontext.Users.Find(u => u.Id == objectId && u.IsActive).FirstOrDefaultAsync();
-        if (user is null) return false;
-        var isCurrentPasswordValid = _passwordService.VerifyPassword(user, request.CurrentPassword, user.PasswordHash);
-        if (!isCurrentPasswordValid)
-            return false;
-        if (_passwordService.VerifyPassword(
-        user,
-        request.NewPassword,
-        user.PasswordHash))
-        {
-            throw new InvalidOperationException(
-                "New password must be different from the current password."
+            return ApiResponse<AuthTokenResult>.SuccessResponse(
+                result,
+                "Token refreshed successfully."
             );
         }
-        var newPasswordHash = _passwordService.HashPassword(user, request.NewPassword);
-        var filter = Builders<User>.Filter.And(
-            Builders<User>.Filter.Eq(u => u.Id, user.Id),
-            Builders<User>.Filter.Eq(u => u.PasswordHash, user.PasswordHash)
-        );
-        var update = Builders<User>.Update.Set(user => user.PasswordHash, newPasswordHash);
-        var result = await _dbcontext.Users.UpdateOneAsync(filter, update);
-        return result.ModifiedCount == 1;
+        catch (Exception)
+        {
+            return response.ErrorResponse("An error occurred while refreshing the token.");
+        }
+    }
+    public async Task<ApiResponse<object>> UpdateUser(string id, UpdateProfileRequest request)
+    {
+        var response = new ApiResponse<object>();
+        try
+        {
+            if (!ObjectId.TryParse(id, out _))
+                return response.ErrorResponse("Invalid user ID.");
+            var normalizedPhone = request.Phone.Trim();
+            var phoneAlreadyUsed = await _dbcontext.Users
+                .Find(existingUser =>
+                    existingUser.Phone == normalizedPhone &&
+                    existingUser.Id != id)
+                .AnyAsync();
+            if (phoneAlreadyUsed)
+                return response.ErrorResponse("This phone number is already registered.");
+            var user = await _dbcontext.Users
+                .Find(existingUser => existingUser.Id == id)
+                .FirstOrDefaultAsync();
+            if (user is null || !user.IsActive || user.IsDeleted)
+                return response.ErrorResponse("User not found or inactive.");
+            user.Name = request.Name.Trim();
+            user.Phone = normalizedPhone;
+            var result = await _dbcontext.Users.ReplaceOneAsync(
+                existingUser => existingUser.Id == id,
+                user
+            );
+            if (!result.IsAcknowledged || result.MatchedCount != 1)
+                return response.ErrorResponse("Failed to update profile.");
+            return ApiResponse<object>.SuccessResponse(null, "Profile updated successfully.");
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("An error occurred while updating the profile.");
+        }
+    }
+    public async Task<ApiResponse<object>> DeactivateUser(string id)
+    {
+        var response = new ApiResponse<object>();
+        try
+        {
+            if (!ObjectId.TryParse(id, out _))
+                return response.ErrorResponse("Invalid user ID.");
+            var filter = Builders<User>.Filter.Eq(
+                user => user.Id, id
+            ) & Builders<User>.Filter.Eq(
+                user => user.IsActive, true
+            );
+            var update = Builders<User>.Update
+                .Set(user => user.IsActive, false);
+            var result = await _dbcontext.Users.UpdateOneAsync(filter, update);
+            if (!result.IsAcknowledged || result.MatchedCount != 1)
+                return response.ErrorResponse("User not found or already deactivated.");
+            return ApiResponse<object>.SuccessResponse(null, "Account deactivated successfully.");
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("An error occurred while deactivating the account.");
+        }
+    }
+
+    public async Task<ApiResponse<object>> ChangePasswordAsync(string id, ChangePasswordRequest request)
+    {
+        var response = new ApiResponse<object>();
+
+        try
+        {
+            if (!ObjectId.TryParse(id, out _))
+                return response.ErrorResponse("Invalid user ID.");
+
+            var user = await _dbcontext.Users
+                .Find(u => u.Id == id && u.IsActive && !u.IsDeleted)
+                .FirstOrDefaultAsync();
+
+            if (user is null)
+                return response.ErrorResponse("User not found or inactive.");
+
+            var isCurrentPasswordValid = _passwordService.VerifyPassword(
+                user,
+                request.CurrentPassword,
+                user.PasswordHash
+            );
+
+            if (!isCurrentPasswordValid)
+                return response.ErrorResponse("Current password is incorrect.");
+
+            if (_passwordService.VerifyPassword(
+                user,
+                request.NewPassword,
+                user.PasswordHash))
+            {
+                return response.ErrorResponse("New password must be different from the current password.");
+            }
+
+            var newPasswordHash = _passwordService.HashPassword(user, request.NewPassword);
+
+            var filter = Builders<User>.Filter.And(
+                Builders<User>.Filter.Eq(u => u.Id, user.Id),
+                Builders<User>.Filter.Eq(u => u.PasswordHash, user.PasswordHash)
+            );
+
+            var update = Builders<User>.Update
+                .Set(u => u.PasswordHash, newPasswordHash);
+
+            var result = await _dbcontext.Users.UpdateOneAsync(filter, update);
+
+            if (result.ModifiedCount != 1)
+                return response.ErrorResponse("Password could not be updated. Please try again.");
+
+            return ApiResponse<object>.SuccessResponse(null, "Password changed successfully.");
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("An error occurred while changing the password.");
+        }
+    }
+    public async Task<ApiResponse<object>> Logout(string request)
+    {
+        var response = new ApiResponse<object>();
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request))
+                return response.ErrorResponse("Refresh token is required.");
+
+            var tokenHash = _tokenService.HashToken(request);
+            var now = DateTime.UtcNow;
+
+            var filters = Builders<RefreshToken>.Filter.Eq(
+                token => token.TokenHash, tokenHash
+            ) & Builders<RefreshToken>.Filter.Eq(
+                token => token.RevokedAt, (DateTime?)null
+            ) & Builders<RefreshToken>.Filter.Gt(
+                token => token.ExpiresAt, now
+            );
+
+            var update = Builders<RefreshToken>.Update
+                .Set(token => token.RevokedAt, now);
+
+            var result = await _dbcontext.RefreshTokens.UpdateOneAsync(filters, update);
+
+            if (!result.IsAcknowledged || result.MatchedCount != 1)
+                return response.ErrorResponse("Refresh token is invalid or already revoked.");
+
+            return ApiResponse<object>.SuccessResponse(null, "Logged out successfully.");
+        }
+        catch (Exception)
+        {
+            return response.ErrorResponse("An error occurred while logging out.");
+        }
     }
 }

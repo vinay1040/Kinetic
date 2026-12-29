@@ -3,6 +3,7 @@ using backend.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using backend.DTOs.Common;
 namespace backend.Controllers;
 
 [ApiController]
@@ -58,176 +59,143 @@ public class AuthController : ControllerBase
         });
     }
     [HttpPost("register")]
-    public async Task<IActionResult> Register(RegisterRequest request)
+    public async Task<ApiResponse<object>> Register(RegisterRequest request)
     {
-        var registered = await _authService.Register(request);
-        if (!registered)
-        {
-            return Conflict("A user with this email already exists");
-        }
-        return Ok("User registered successfully");
+        return await _authService.Register(request);
     }
 
     [HttpPost("login")]
-    public async Task<IActionResult> Login(LoginRequest request)
+    public async Task<ApiResponse<LoginResponse>> Login(LoginRequest request)
     {
         var result = await _authService.Login(request);
 
-        if (result is null)
+        if (!result.Success || result.Data is null)
         {
-            return Unauthorized("Invalid email or password");
+            return ApiResponse<LoginResponse>.FailureResponse(result.Message);
         }
-        SetRefreshTokenToCookie(result);
-        SetAccessTokenCookie(result);
+
+        var tokenResult = result.Data;
+
+        SetRefreshTokenToCookie(tokenResult);
+        SetAccessTokenCookie(tokenResult);
 
         var response = new LoginResponse
         {
-            AccessToken = result.AccessToken,
-            RefreshToken = result.RefreshToken,
-            AccessTokenExpiresAt = result.AccessTokenExpiresAt,
-            RefreshTokenExpiresAt = result.RefreshTokenExpiresAt,
-            User = result.User
+            AccessToken = tokenResult.AccessToken,
+            RefreshToken = tokenResult.RefreshToken,
+            AccessTokenExpiresAt = tokenResult.AccessTokenExpiresAt,
+            RefreshTokenExpiresAt = tokenResult.RefreshTokenExpiresAt,
+            User = tokenResult.User
         };
-        return Ok(response);
+
+        return ApiResponse<LoginResponse>.SuccessResponse(
+            response,
+            "Login successful."
+        );
     }
     [HttpGet("me")]
     [Authorize(Policy = "ActiveUser")]
-    public async Task<IActionResult> GetCurrentUser()
+    public async Task<ApiResponse<UserProfileResponse>> GetCurrentUser()
     {
         var userId = User.FindFirstValue("sub");
 
         if (string.IsNullOrWhiteSpace(userId))
         {
-            return Unauthorized();
+            return ApiResponse<UserProfileResponse>.FailureResponse(
+                "User ID not found in authentication token."
+            );
         }
-
-        var user = await _authService.GetCurrentUser(userId);
-
-        if (user is null)
-        {
-            return NotFound(new
-            {
-                message = "User not found"
-            });
-        }
-        return Ok(user);
+        return await _authService.GetCurrentUser(userId);
     }
-
     [HttpPost("refresh")]
-    public async Task<IActionResult> Refresh()
+    public async Task<ApiResponse<LoginResponse>> Refresh()
     {
-        if (!Request.Cookies.TryGetValue(RefreshTokenCookieName, out var refreshRequest))
+        if (!Request.Cookies.TryGetValue(RefreshTokenCookieName, out var refreshRequest)
+            || string.IsNullOrWhiteSpace(refreshRequest))
         {
-            return Unauthorized(new
-            {
-                message = "Refresh token is missing."
-            });
+            return ApiResponse<LoginResponse>.FailureResponse(
+                "Refresh token is missing."
+            );
         }
         var result = await _authService.Refresh(refreshRequest);
-        if (result is null)
+        if (!result.Success || result.Data is null)
         {
             ClearRefreshTokenCookie();
-            return Unauthorized(new
-            {
-                message = "Invalid or exxpired refresh token"
-            });
+            return ApiResponse<LoginResponse>.FailureResponse(result.Message);
         }
-        SetRefreshTokenToCookie(result);
-        SetAccessTokenCookie(result);
+        var tokenResult = result.Data;
+        SetRefreshTokenToCookie(tokenResult);
+        SetAccessTokenCookie(tokenResult);
         var response = new LoginResponse
         {
-            AccessToken = result.AccessToken,
-            RefreshToken = result.RefreshToken,
-            AccessTokenExpiresAt = result.AccessTokenExpiresAt,
-            RefreshTokenExpiresAt = result.RefreshTokenExpiresAt,
-            User = result.User,
+            AccessToken = tokenResult.AccessToken,
+            RefreshToken = tokenResult.RefreshToken,
+            AccessTokenExpiresAt = tokenResult.AccessTokenExpiresAt,
+            RefreshTokenExpiresAt = tokenResult.RefreshTokenExpiresAt,
+            User = tokenResult.User
         };
-        return Ok(response);
+        return ApiResponse<LoginResponse>.SuccessResponse(
+            response,
+            "Token refreshed successfully."
+        );
     }
-
     [HttpPost("updateProfile")]
     [Authorize(Policy = "ActiveUser")]
-    public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequest request)
+    public async Task<ApiResponse<object>> UpdateProfile(UpdateProfileRequest request)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        var userId = User.FindFirstValue("sub");
         if (string.IsNullOrWhiteSpace(userId))
-        {
-            return Unauthorized();
-        }
-        var updated = await _authService.UpdateUser(userId, request);
-        if (!updated) return BadRequest("Profile could not be updated.Check whether the email is already in use.");
-        return Ok("Profile updated");
+            return ApiResponse<object>.FailureResponse("User ID not found in authentication token.");
+        return await _authService.UpdateUser(userId, request);
     }
     [HttpPost("logout")]
-    public async Task<IActionResult> Logout()
+    public async Task<ApiResponse<object>> Logout()
     {
-        if (Request.Cookies.TryGetValue(RefreshTokenCookieName, out var refreshToken)
-        && !string.IsNullOrWhiteSpace(refreshToken))
+        if (!Request.Cookies.TryGetValue(RefreshTokenCookieName, out var refreshToken)
+            || string.IsNullOrWhiteSpace(refreshToken))
         {
-            await _authService.Logout(refreshToken);
+            ClearRefreshTokenCookie();
+            ClearAccessTokenCookie();
+
+            return ApiResponse<object>.FailureResponse("Refresh token is missing.");
         }
+
+        var response = await _authService.Logout(refreshToken);
+
         ClearRefreshTokenCookie();
         ClearAccessTokenCookie();
 
-        return NoContent();
+        return response;
     }
 
     [HttpPost("account/deactivate")]
     [Authorize(Policy = "ActiveUser")]
-    public async Task<IActionResult> DeactivateAccount()
-    {
-        var userId = User.FindFirstValue("sub");
-
-        if (string.IsNullOrWhiteSpace(userId) ||
-            !MongoDB.Bson.ObjectId.TryParse(userId, out _))
-        {
-            return Unauthorized();
-        }
-        var deactivated = await _authService.DeactivateUser(userId);
-        if (!deactivated)
-        {
-            return NotFound(new
-            {
-                message = "Active account not found"
-            });
-        }
-        return NoContent();
-    }
-
-    [HttpPut("change-password")]
-    [Authorize(Policy = "ActiveUser")]
-    public async Task<IActionResult> ChangePassword(
-    [FromBody] ChangePasswordRequest request)
+    public async Task<ApiResponse<object>> DeactivateAccount()
     {
         var userId = User.FindFirstValue("sub");
 
         if (string.IsNullOrWhiteSpace(userId))
-            return Unauthorized();
-        try
-        {
-            var changed = await _authService.ChangePasswordAsync(
-                userId,
-                request
-            );
+            return ApiResponse<object>.FailureResponse("User ID not found in authentication token.");
 
-            if (!changed)
-            {
-                return BadRequest(new
-                {
-                    message = "Current password is incorrect or account was not found."
-                });
-            }
-            return Ok(new
-            {
-                message = "Password changed successfully."
-            });
-        }
-        catch (InvalidOperationException ex)
+        var response = await _authService.DeactivateUser(userId);
+
+        if (response.Success)
         {
-            return BadRequest(new
-            {
-                message = ex.Message
-            });
+            ClearRefreshTokenCookie();
+            ClearAccessTokenCookie();
         }
+
+        return response;
+    }
+    [HttpPost("change-password")]
+    [Authorize(Policy = "ActiveUser")]
+    public async Task<ApiResponse<object>> ChangePassword(ChangePasswordRequest request)
+    {
+        var userId = User.FindFirstValue("sub");
+
+        if (string.IsNullOrWhiteSpace(userId))
+            return ApiResponse<object>.FailureResponse("User ID not found in authentication token.");
+
+        return await _authService.ChangePasswordAsync(userId, request);
     }
 }

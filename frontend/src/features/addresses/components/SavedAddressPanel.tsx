@@ -43,8 +43,6 @@ export const SavedAddressesPanel = () => {
     form.resetFields();
     form.setFieldsValue({
       label: "Home",
-      fullName: "",
-      phone: "",
       addressLine1: "",
       addressLine2: "",
       city: "",
@@ -60,8 +58,6 @@ export const SavedAddressesPanel = () => {
     setEditingAddress(address);
     form.setFieldsValue({
       label: address.label,
-      fullName: address.fullName,
-      phone: address.phone,
       addressLine1: address.addressLine1,
       addressLine2: address.addressLine2,
       city: address.city,
@@ -84,8 +80,6 @@ export const SavedAddressesPanel = () => {
       const request: AddressRequest = {
         ...values,
         label: values.label.trim(),
-        fullName: values.fullName.trim(),
-        phone: values.phone.trim(),
         addressLine1: values.addressLine1.trim(),
         addressLine2: values.addressLine2?.trim() ?? "",
         city: values.city.trim(),

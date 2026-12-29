@@ -1,9 +1,13 @@
 using System.Security.Claims;
-using backend.Controllers;
+using backend.DTOs.Admin;
+using backend.DTOs.Common;
 using backend.DTOs.Orders;
 using backend.Models.Orders;
+using backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+
+namespace backend.Controllers;
 
 [ApiController]
 [Route("api/Order")]
@@ -11,123 +15,122 @@ using Microsoft.AspNetCore.Mvc;
 public class OrderController : ControllerBase
 {
     private readonly OrderService _orderService;
+
     public OrderController(OrderService service)
     {
         _orderService = service;
     }
+
     [HttpGet("GetAll")]
-    public async Task<IActionResult> GetOrder()
-    {
-        var userId = User.FindFirstValue("sub");
-        if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
-        var order = await _orderService.GetOrdersAsync(userId);
-        return Ok(order);
-    }
-    [HttpGet("GetById/{id}")]
-    public async Task<IActionResult> GetOrderById(string id)
-    {
-        var userId = User.FindFirstValue("sub");
-        if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
-        var order = await _orderService.GetOrderByIdAsync(userId, id);
-        if (order is null)
-        {
-            return NotFound(new
-            {
-                message = "Invalid User Id"
-            });
-        }
-        return Ok(order);
-    }
-    [HttpPost("save")]
-    public async Task<IActionResult> CreateOrder([FromBody] OrderRequest request)
-    {
-        var userId = User.FindFirstValue("sub");
-        if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
-        var order = await _orderService.CreateOrderAsync(userId, request);
-        if (order is null)
-        {
-            return BadRequest(new
-            {
-                message = "Unable to create order. Check your address, cart, and product stock."
-            });
-        }
-        return StatusCode(201, new
-        {
-            message = "Order Created Successfully",
-            order
-        });
-    }
-    [HttpPost("status/{id}")]
-    [Authorize(Policy = "ActiveUser")]
-    public async Task<IActionResult> UpdateOrderStatus(string id, [FromBody] OrderStatusRequest request)
+    public Task<ApiResponse<List<OrderResponse>>> GetOrder()
     {
         var userId = User.FindFirstValue("sub");
 
         if (string.IsNullOrWhiteSpace(userId))
-            return Unauthorized();
+        {
+            return Task.FromResult(
+                ApiResponse<List<OrderResponse>>.FailureResponse(
+                    "User ID not found."));
+        }
+
+        return _orderService.GetOrdersAsync(userId);
+    }
+
+    [HttpGet("GetById/{id}")]
+    public Task<ApiResponse<OrderResponse>> GetOrderById(string id)
+    {
+        var userId = User.FindFirstValue("sub");
+
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Task.FromResult(
+                ApiResponse<OrderResponse>.FailureResponse(
+                    "User ID not found."));
+        }
+
+        return _orderService.GetOrderByIdAsync(userId, id);
+    }
+
+    [HttpPost("save")]
+    public async Task<ApiResponse<OrderResponse>> CreateOrder(
+        [FromBody] OrderRequest request)
+    {
+        var userId = User.FindFirstValue("sub");
+
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return ApiResponse<OrderResponse>.FailureResponse(
+                "User ID not found.");
+        }
+
+        var order = await _orderService.CreateOrderAsync(userId, request);
+
+        return order is null
+            ? ApiResponse<OrderResponse>.FailureResponse("Order creation failed.")
+            : ApiResponse<OrderResponse>.SuccessResponse(order);
+    }
+
+    [HttpPost("status/{id}")]
+    [Authorize(Policy = "ActiveUser")]
+    public Task<ApiResponse<OrderResponse>> UpdateOrderStatus(
+        string id,
+        [FromBody] OrderStatusRequest request)
+    {
+        var userId = User.FindFirstValue("sub");
+
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Task.FromResult(
+                ApiResponse<OrderResponse>.FailureResponse(
+                    "User ID not found."));
+        }
 
         if (request.Status is null)
-            return BadRequest(new
-            {
-                message = "Order status is required."
-            });
+        {
+            return Task.FromResult(
+                ApiResponse<OrderResponse>.FailureResponse(
+                    "Order status is required."));
+        }
 
-        var order = await _orderService.UpdateOrderStatusAsync(
+        return _orderService.UpdateOrderStatusAsync(
             id,
             request.Status.Value,
             userId,
             User.IsInRole("Admin"));
-
-        if (order is null)
-            return BadRequest(new
-            {
-                message = "Unable to update order status."
-            });
-
-        return Ok(new
-        {
-            message = "Order status updated successfully.",
-            order
-        });
     }
+
     [HttpGet("admin")]
     [Authorize(Policy = "ActiveUser", Roles = "Admin")]
-    public async Task<IActionResult> GetAllOrders()
+    public Task<ApiResponse<List<OrderResponse>>> GetAllOrders()
     {
-        var orders = await _orderService.GetAllOrderAsync();
-        return Ok(orders);
+        return _orderService.GetAllOrderAsync();
     }
 
     [HttpGet("admin/revenue/monthly")]
     [Authorize(Policy = "ActiveUser", Roles = "Admin")]
-    public async Task<IActionResult> GetMonthlyRevenue()
+    public Task<ApiResponse<List<MonthlyRevenueResponse>>> GetMonthlyRevenue()
     {
-        var revenue = await _orderService.GetMonthlyRevenueResponsesAsync();
-        return Ok(revenue);
+        return _orderService.GetMonthlyRevenueResponsesAsync();
     }
 
     [HttpGet("admin/dashboard")]
     [Authorize(Policy = "ActiveUser", Roles = "Admin")]
-    public async Task<IActionResult> GetAdminDashboard()
+    public Task<ApiResponse<AdminDashboardResponse>> GetAdminDashboard()
     {
-        var result = await _orderService.GetAdminDashboardAsync();
-        return Ok(result);
+        return _orderService.GetAdminDashboardAsync();
     }
 
     [HttpGet("admin/revenue/categories")]
     [Authorize(Policy = "ActiveUser", Roles = "Admin")]
-    public async Task<IActionResult> GetCategoriesRevenue()
+    public Task<ApiResponse<List<CategoryRevenueResponse>>> GetCategoriesRevenue()
     {
-        var result = await _orderService.GetCategoryRevenueResponsesAsync();
-        return Ok(result);
+        return _orderService.GetCategoryRevenueResponsesAsync();
     }
 
     [HttpGet("admin/{id}")]
     [Authorize(Policy = "ActiveUser", Roles = "Admin")]
-    public async Task<IActionResult> GetAdminOrderDetail(string id)
+    public Task<ApiResponse<OrderDetailResponse>> GetAdminOrderDetail(string id)
     {
-        var result = await _orderService.GetAdminOrderByIdAsync(id);
-        if (result is null) return NotFound(new { message = "Order not found" });
-        return Ok(result);
+        return _orderService.GetAdminOrderByIdAsync(id);
     }
 }

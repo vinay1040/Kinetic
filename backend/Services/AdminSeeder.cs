@@ -24,13 +24,12 @@ public class AdminSeeder
     public async Task SeedAsync()
     {
         var name = _configuration["AdminSeed:Name"];
-        var email = _configuration["AdminSeed:Email"]?
-            .Trim()
-            .ToLowerInvariant();
+        var phone = _configuration["AdminSeed:Email"]?
+            .Trim();
         var password = _configuration["AdminSeed:Password"];
 
         if (string.IsNullOrWhiteSpace(name) ||
-            string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(phone) ||
             string.IsNullOrWhiteSpace(password) ||
             password.Length < 12)
         {
@@ -39,7 +38,7 @@ public class AdminSeeder
         }
 
         var existingUser = await _db.Users
-            .Find(user => user.Email == email)
+            .Find(user => user.Phone == phone)
             .FirstOrDefaultAsync();
 
         if (existingUser is not null)
@@ -58,7 +57,7 @@ public class AdminSeeder
         var admin = new User
         {
             Name = name,
-            Email = email,
+            Phone = phone,
             Role = UserRole.Admin,
             IsActive = true
         };

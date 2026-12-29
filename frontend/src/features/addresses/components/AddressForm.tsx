@@ -21,8 +21,6 @@ export const AddressForm = ({
   useEffect(() => {
     form.setFieldsValue({
       label: initialAddress?.label ?? "Home",
-      fullName: initialAddress?.fullName ?? "",
-      phone: initialAddress?.phone ?? "",
       addressLine1: initialAddress?.addressLine1 ?? "",
       addressLine2: initialAddress?.addressLine2 ?? "",
       city: initialAddress?.city ?? "",
@@ -47,37 +45,6 @@ export const AddressForm = ({
         [&_.ant-form-item-label]:pb-1
       "
     >
-      {/* Contact Information */}
-      <section className="space-y-2 lg:col-start-1 lg:row-start-1">
-        <Form.Item
-          name="fullName"
-          label="Full name"
-          rules={[
-            {
-              required: true,
-              whitespace: true,
-              message: "Enter the recipient's name",
-            },
-          ]}
-        >
-          <Input autoComplete="name" placeholder="Recipient name" />
-        </Form.Item>
-
-        <Form.Item
-          name="phone"
-          label="Phone number"
-          rules={[
-            {
-              required: true,
-              whitespace: true,
-              message: "Enter a phone number",
-            },
-          ]}
-        >
-          <Input autoComplete="tel" placeholder="Phone number" />
-        </Form.Item>
-      </section>
-
       {/* Delivery Address */}
       <section className="space-y-2 lg:col-start-2 lg:row-span-2 lg:row-start-1">
 

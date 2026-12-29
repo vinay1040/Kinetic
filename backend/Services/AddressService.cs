@@ -13,7 +13,7 @@ public class AddressService
     {
         _context = context;
     }
-    public async Task<User?> GetUserAsync(ObjectId userId)
+    public async Task<User?> GetUserAsync(string userId)
     {
         return await _context.Users.Find(user => user.Id == userId && user.IsActive).FirstOrDefaultAsync();
     }
@@ -23,8 +23,6 @@ public class AddressService
         {
             Id = address.Id.ToString(),
             Label = address.Label,
-            FullName = address.FullName,
-            Phone = address.Phone,
             AddressLine1 = address.AddressLine1,
             AddressLine2 = address.AddressLine2,
             City = address.City,
@@ -40,8 +38,6 @@ public class AddressService
         {
             Id = ObjectId.GenerateNewId(),
             Label = request.Label,
-            FullName = request.FullName,
-            Phone = request.Phone,
             AddressLine1 = request.AddressLine1,
             AddressLine2 = request.AddressLine2,
             City = request.City,
@@ -51,18 +47,13 @@ public class AddressService
             IsDefault = false
         };
     }
-    public async Task<ApiResponse<List<AddressResponse>>> GetAddressAsync(
-    string userId)
+    public async Task<ApiResponse<List<AddressResponse>>> GetAddressAsync(string userId)
     {
         var response = new ApiResponse<List<AddressResponse>>();
 
         try
         {
-            if (!ObjectId.TryParse(userId, out var parsedUserId))
-                return response.ErrorResponse("Invalid user ID");
-
-            var user = await GetUserAsync(parsedUserId);
-
+            var user = await GetUserAsync(userId);
             if (user is null)
                 return response.ErrorResponse("User not found");
 
@@ -81,7 +72,7 @@ public class AddressService
         }
     }
     public async Task<ApiResponse<AddressResponse>> SaveAddressAsync(
-    ObjectId userId, AddressRequest request)
+    string userId, AddressRequest request)
     {
         var response = new ApiResponse<AddressResponse>();
         try
@@ -152,13 +143,10 @@ public class AddressService
 
         try
         {
-            if (!ObjectId.TryParse(userId, out var parsedUserId))
-                return response.ErrorResponse("Invalid user ID");
-
             if (!ObjectId.TryParse(addressId, out var parsedAddressId))
                 return response.ErrorResponse("Invalid address ID");
 
-            var user = await GetUserAsync(parsedUserId);
+            var user = await GetUserAsync(userId);
 
             if (user is null)
                 return response.ErrorResponse("User not found");

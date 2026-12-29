@@ -39,7 +39,7 @@ public class MongoDbContext
     {
         var emailIndex = new CreateIndexModel<User>(
             Builders<User>.IndexKeys
-                .Ascending(user => user.Email),
+                .Ascending(user => user.Phone),
             new CreateIndexOptions
             {
                 Unique = true,
