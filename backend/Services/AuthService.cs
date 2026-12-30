@@ -54,10 +54,11 @@ public class AuthService
                 "User registered successfully."
             );
         }
-        catch (MongoWriteException ex)
-            when (ex.WriteError?.Category == ServerErrorCategory.DuplicateKey)
+        catch (MongoWriteException)
         {
-            return response.ErrorResponse("Phone number is already registered.");
+            return response.ErrorResponse(
+                "Unable to register user. Phone number may already be registered."
+            );
         }
     }
     public async Task<ApiResponse<AuthTokenResult>> Login(LoginRequest request)

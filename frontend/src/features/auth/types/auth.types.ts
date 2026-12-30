@@ -1,6 +1,6 @@
 export type UpdateProfileRequest = {
   name: string;
-  email: string;
+  phone: string;
 };
 
 export type ChangePasswordRequest = {
@@ -13,7 +13,7 @@ export type ApiUserRole = "Customer" | "Admin" | 0 | 1;
 export type UserProfileResponse = {
   id: string;
   name: string;
-  email: string;
+  phone: string;
   role: ApiUserRole;
 };
 

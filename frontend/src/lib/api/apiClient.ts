@@ -1,5 +1,6 @@
 import axios from "axios";
 import type { LoginResponse } from "@/features/auth/types/auth.types";
+import type { ApiResponse } from "@/Services/api.types";
 
 declare module "axios" {
   export interface InternalAxiosRequestConfig {
@@ -63,7 +64,7 @@ apiClient.interceptors.response.use(
 
     try {
       await refreshAccessToken();
-      return apiClient(request); 
+      return apiClient(request);
     } catch (refreshError) {
       const status = axios.isAxiosError(refreshError)
         ? refreshError.response?.status
@@ -76,3 +77,11 @@ apiClient.interceptors.response.use(
     }
   },
 );
+
+export const getApiData = <T>(response: ApiResponse<T>): T => {
+  if (!response.success || response.data === null) {
+    throw new Error(response.message);
+  }
+
+  return response.data;
+};

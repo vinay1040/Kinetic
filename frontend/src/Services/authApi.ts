@@ -1,4 +1,5 @@
 import { apiClient, refreshAccessToken } from "@/lib/api/apiClient";
+import type { ApiResponse } from "./api.types";
 
 import type {
   ChangePasswordRequest,
@@ -7,28 +8,44 @@ import type {
   UserProfileResponse,
 } from "../features/auth/types/auth.types";
 
+const getApiData = <T>(response: ApiResponse<T>): T => {
+  if (!response.success || response.data === null) {
+    throw new Error(response.message);
+  }
+
+  return response.data;
+};
+
 export const registerUser = async (
   name: string,
-  email: string,
+  phone: string,
   password: string,
 ): Promise<void> => {
-  await apiClient.post("/auth/register", {
-    name: name.trim(),
-    email: email.trim().toLowerCase(),
-    password,
-  });
+  const response = await apiClient.post<ApiResponse<unknown>>(
+    "/auth/register",
+    {
+      name: name.trim(),
+      phone: phone.trim(),
+      password,
+    },
+  );
+
+  getApiData(response.data);
 };
 
 export const loginUser = async (
-  email: string,
+  phone: string,
   password: string,
 ): Promise<LoginResponse> => {
-  const response = await apiClient.post<LoginResponse>("/auth/login", {
-    email,
-    password,
-  });
+  const response = await apiClient.post<ApiResponse<LoginResponse>>(
+    "/auth/login",
+    {
+      phone: phone.trim(),
+      password,
+    },
+  );
 
-  return response.data;
+  return getApiData(response.data);
 };
 
 export const refreshSession = async (): Promise<LoginResponse> => {
@@ -36,23 +53,35 @@ export const refreshSession = async (): Promise<LoginResponse> => {
 };
 
 export const logoutUser = async (): Promise<void> => {
-  await apiClient.post("/auth/logout");
+  const response = await apiClient.post<ApiResponse<unknown>>("/auth/logout");
+  getApiData(response.data);
 };
 
 export const updateUserProfile = async (
   profile: UpdateProfileRequest,
 ): Promise<void> => {
-  await apiClient.post("/auth/updateProfile", profile);
+  const response = await apiClient.post<ApiResponse<unknown>>(
+    "/auth/updateProfile",
+    profile,
+  );
+
+  getApiData(response.data);
 };
 
 export const getCurrentUser = async (): Promise<UserProfileResponse> => {
-  const response = await apiClient.get<UserProfileResponse>("/auth/me");
+  const response =
+    await apiClient.get<ApiResponse<UserProfileResponse>>("/auth/me");
 
-  return response.data;
+  return getApiData(response.data);
 };
 
 export const changePassword = async (
   data: ChangePasswordRequest,
 ): Promise<void> => {
-  await apiClient.put("/auth/change-password", data);
+  const response = await apiClient.post<ApiResponse<unknown>>(
+    "/auth/change-password",
+    data,
+  );
+
+  getApiData(response.data);
 };

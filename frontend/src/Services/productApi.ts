@@ -1,17 +1,20 @@
-import { apiClient } from "@/lib/api/apiClient";
+import { apiClient, getApiData } from "@/lib/api/apiClient";
 import type {
   Category,
   ProductCreateRequest,
-  ProductDeleteResponse,
   ProductFilters,
   ProductListResponse,
   ProductResponse,
   ProductSaveRequest,
 } from "../features/products/types/product.types";
+import type { ApiResponse } from "./api.types";
+
 
 export const getCategory = async (): Promise<Category[]> => {
-  const response = await apiClient.get<Category[]>("/Product/categories");
-  return response.data;
+  const response = await apiClient.get<ApiResponse<Category[]>>(
+    "/Product/categories",
+  );
+  return getApiData(response.data);
 };
 
 export const getData = async (
@@ -54,49 +57,52 @@ export const getData = async (
     params.set("sortOrder", filters.sortOrder);
   }
 
-  const response = await apiClient.get<ProductListResponse>(
+  const response = await apiClient.get<ApiResponse<ProductListResponse>>(
     `/Product/GetAll?${params.toString()}`,
   );
 
-  return response.data;
+  return getApiData(response.data);
 };
 
 export const getProductById = async (id: string): Promise<ProductResponse> => {
-  const response = await apiClient.get<ProductResponse>(
+  const response = await apiClient.get<ApiResponse<ProductResponse>>(
     `/Product/GetById/${encodeURIComponent(id)}`,
   );
 
-  return response.data;
+  return getApiData(response.data);
 };
 export const updateProduct = async (
   id: string,
   updateData: ProductSaveRequest,
 ): Promise<ProductResponse> => {
-  const response = await apiClient.post<ProductResponse>(
+  const response = await apiClient.post<ApiResponse<ProductResponse>>(
     "/Product/save",
-    { ...updateData, id },
+    {
+      ...updateData,
+      id,
+    },
   );
 
-  return response.data;
+  return getApiData(response.data);
 };
 
 export const createProduct = async (
   productData: ProductCreateRequest,
 ): Promise<ProductResponse> => {
-  const response = await apiClient.post<ProductResponse>(
+  const response = await apiClient.post<ApiResponse<ProductResponse>>(
     "/Product/save",
     productData,
   );
 
-  return response.data;
+  return getApiData(response.data);
 };
 
 export const deleteProduct = async (
   id: string,
-): Promise<ProductDeleteResponse> => {
-  const response = await apiClient.post<ProductDeleteResponse>(
+): Promise<boolean> => {
+  const response = await apiClient.post<ApiResponse<boolean>>(
     `/Product/delete/${encodeURIComponent(id)}`,
   );
 
-  return response.data;
+  return getApiData(response.data);
 };
