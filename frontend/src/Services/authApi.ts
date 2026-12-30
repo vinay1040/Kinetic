@@ -1,4 +1,4 @@
-import { apiClient, refreshAccessToken } from "@/lib/api/apiClient";
+import { apiClient, ensureApiSuccess, refreshAccessToken } from "@/lib/api/apiClient";
 import type { ApiResponse } from "./api.types";
 
 import type {
@@ -30,7 +30,7 @@ export const registerUser = async (
     },
   );
 
-  getApiData(response.data);
+  ensureApiSuccess(response.data);
 };
 
 export const loginUser = async (
@@ -54,7 +54,7 @@ export const refreshSession = async (): Promise<LoginResponse> => {
 
 export const logoutUser = async (): Promise<void> => {
   const response = await apiClient.post<ApiResponse<unknown>>("/auth/logout");
-  getApiData(response.data);
+  return ensureApiSuccess(response.data);
 };
 
 export const updateUserProfile = async (
@@ -65,7 +65,7 @@ export const updateUserProfile = async (
     profile,
   );
 
-  getApiData(response.data);
+  return ensureApiSuccess(response.data);
 };
 
 export const getCurrentUser = async (): Promise<UserProfileResponse> => {
@@ -83,5 +83,5 @@ export const changePassword = async (
     data,
   );
 
-  getApiData(response.data);
+  return ensureApiSuccess(response.data);
 };
