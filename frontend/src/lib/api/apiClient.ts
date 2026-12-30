@@ -26,10 +26,10 @@ let refreshPromise: Promise<LoginResponse> | null = null;
 export const refreshAccessToken = () => {
   if (!refreshPromise) {
     refreshPromise = axios
-      .post<LoginResponse>(`${API_BASE_URL}/auth/refresh`, null, {
+      .post<ApiResponse<LoginResponse>>(`${API_BASE_URL}/auth/refresh`, null, {
         withCredentials: true,
       })
-      .then((res) => res.data)
+      .then((res) => getApiData(res.data))
       .finally(() => {
         refreshPromise = null;
       });
@@ -77,6 +77,11 @@ apiClient.interceptors.response.use(
     }
   },
 );
+export const ensureApiSuccess = (response: ApiResponse<unknown>): void => {
+  if (!response.success) {
+    throw new Error(response.message);
+  }
+};
 
 export const getApiData = <T>(response: ApiResponse<T>): T => {
   if (!response.success || response.data === null) {
