@@ -7,10 +7,8 @@ public class RegisterRequest
     [Required]
     [StringLength(100, MinimumLength = 2)]
     public string name { get; set; } = string.Empty;
-
     [Required]
-    [Phone]
-    [StringLength(20)]
+    [RegularExpression(@"^[6-9][0-9]{9}$", ErrorMessage = "Please enter a valid 10-digit Indian mobile number.")]
     public string phone { get; set; } = string.Empty;
 
     [Required]

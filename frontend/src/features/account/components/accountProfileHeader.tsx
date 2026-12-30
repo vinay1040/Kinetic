@@ -16,7 +16,7 @@ export const AccountProfileHeader = () => {
         <h1 className="mt-4 text-2xl font-semibold text-[#0B1C30]">
           {user?.name || "My Account"}
         </h1>
-        <p className="mt-1 text-sm text-[#434655]">{user?.email}</p>
+        <p className="mt-1 text-sm text-[#434655]">{user?.phone}</p>
       </section>
 
       <Modal

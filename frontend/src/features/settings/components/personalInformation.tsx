@@ -1,13 +1,10 @@
-
 import { Pencil, UserRound } from "lucide-react";
 
 interface PersonalInformationProps {
   onClick: () => void;
 }
 
-export const PersonalInformation = ({
-  onClick,
-}: PersonalInformationProps) => {
+export const PersonalInformation = ({ onClick }: PersonalInformationProps) => {
   return (
     <button
       type="button"
@@ -19,7 +16,7 @@ export const PersonalInformation = ({
       <div className="min-w-0 flex-1">
         <h2 className="font-semibold">Personal Information</h2>
         <p className="mt-2 text-sm text-slate-500">
-          Display name and email. Edit your profile information.
+          Display name and phone number. Edit your profile information.
         </p>
       </div>
 

@@ -126,7 +126,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const login = async (phone: string, password: string): Promise<User> => {
-    const response = await loginUser(phone.trim().toLowerCase(), password);
+    const response = await loginUser(phone.trim(), password);
     const loggedUser = mapUser(response.user);
     setUser(loggedUser);
     return loggedUser;

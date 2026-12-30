@@ -5,6 +5,7 @@ using MongoDB.Driver;
 using MongoDB.Bson;
 using backend.Configuration;
 using backend.DTOs.Common;
+using System.Text.RegularExpressions;
 
 namespace backend.Services;
 
@@ -22,12 +23,17 @@ public class AuthService
         _jwtSetting = jwtSettings;
 
     }
+
     public async Task<ApiResponse<object>> Register(RegisterRequest request)
     {
         var response = new ApiResponse<object>();
 
-        var normalizedPhone = request.phone.Trim();
+        var phone = request.phone.Trim();
 
+        if (!Regex.IsMatch(phone, "^[6-9][0-9]{9}$"))
+            return response.ErrorResponse("Please enter a valid 10-digit Indian mobile number.");
+
+        var normalizedPhone = "+91" + phone;
         var existingUser = await _dbcontext.Users
             .Find(user => user.Phone == normalizedPhone)
             .FirstOrDefaultAsync();
@@ -318,12 +324,16 @@ public class AuthService
         {
             if (!ObjectId.TryParse(id, out _))
                 return response.ErrorResponse("Invalid user ID.");
-            var normalizedPhone = request.Phone.Trim();
-            var phoneAlreadyUsed = await _dbcontext.Users
-                .Find(existingUser =>
-                    existingUser.Phone == normalizedPhone &&
-                    existingUser.Id != id)
-                .AnyAsync();
+            var phone = request.Phone.Trim();
+
+            if (!Regex.IsMatch(phone, "^[6-9][0-9]{9}$"))
+                return response.ErrorResponse("Please enter a valid 10-digit Indian mobile number.");
+
+            var normalizedPhone = "+91" + phone; var phoneAlreadyUsed = await _dbcontext.Users
+                            .Find(existingUser =>
+                                existingUser.Phone == normalizedPhone &&
+                                existingUser.Id != id)
+                            .AnyAsync();
             if (phoneAlreadyUsed)
                 return response.ErrorResponse("This phone number is already registered.");
             var user = await _dbcontext.Users

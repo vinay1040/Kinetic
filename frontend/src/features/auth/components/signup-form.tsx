@@ -8,10 +8,9 @@ import axios from "axios";
 const validationSchema = Yup.object({
   name: Yup.string().trim().required("Name is required"),
 
-  email: Yup.string()
-    .email("Enter a valid email")
-    .required("Email is required"),
-
+  phone: Yup.string()
+    .matches(/^[6-9][0-9]{9}$/, "Enter a valid 10-digit Indian mobile number")
+    .required("Phone number is required"),
   password: Yup.string()
     .min(8, "Password must be at least 8 characters")
     .required("Password is required"),
@@ -28,7 +27,7 @@ export function SignupForm({
   const formik = useFormik({
     initialValues: {
       name: "",
-      email: "",
+      phone: "",
       password: "",
       confirmPassword: "",
     },
@@ -36,7 +35,7 @@ export function SignupForm({
       try {
         await register(
           values.name.trim(),
-          values.email.trim(),
+          values.phone.trim(),
           values.password,
         );
         message.success("Account created successfully");
@@ -47,11 +46,9 @@ export function SignupForm({
           const errorMessage =
             typeof responseData === "string"
               ? responseData
-              : (responseData?.messaage ??
-                responseData.tittle ??
-                (error.response?.status === 409
-                  ? "This email is already registred."
-                  : "Registration failed. Please try again."));
+              : responseData?.message ||
+                responseData?.title ||
+                "Registration failed. Please try again.";
           message.error(errorMessage);
         } else {
           message.error("Unable o create your account. Please try again");
@@ -97,19 +94,19 @@ export function SignupForm({
               />
             </Form.Item>
             <Form.Item
-              label="Email"
-              className="!mb-0"
+              label="Phone Number"
               validateStatus={
-                formik.touched.email && formik.errors.email ? "error" : ""
+                formik.touched.phone && formik.errors.phone ? "error" : ""
               }
-              help={formik.touched.email && formik.errors.email}
+              help={formik.touched.phone && formik.errors.phone}
             >
               <Input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="m@example.com"
-                value={formik.values.email}
+                id="phone"
+                name="phone"
+                type="tel"
+                maxLength={10}
+                placeholder="Enter your 10-digit mobile number"
+                value={formik.values.phone}
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
               />

@@ -7,10 +7,9 @@ const validationSchema = Yup.object({
   name: Yup.string()
     .min(2, "name must atleast 2 characters")
     .required("Name is required"),
-  email: Yup.string()
-    .trim()
-    .email("Invalid email")
-    .required("email is required"),
+  phone: Yup.string()
+    .matches(/^[6-9][0-9]{9}$/, "Enter a valid 10-digit mobile number")
+    .required("Phone number is required"),
 });
 
 interface ProfileFormProp {
@@ -22,7 +21,7 @@ export const ProfileForm = ({ onCancel }: ProfileFormProp) => {
   const formik = useFormik({
     initialValues: {
       name: user?.name ?? "",
-      email: user?.email ?? "",
+      phone: user?.phone ?? "",
     },
 
     enableReinitialize: true,
@@ -33,7 +32,7 @@ export const ProfileForm = ({ onCancel }: ProfileFormProp) => {
       try {
         await updateProfile({
           name: values.name.trim(),
-          email: values.email.trim(),
+          phone: values.phone.trim(),
         });
         message.success("Profile Updated successfully");
         onCancel();
@@ -62,16 +61,16 @@ export const ProfileForm = ({ onCancel }: ProfileFormProp) => {
       </Form.Item>
 
       <Form.Item
-        label="Email address"
+        label="Phone Number"
         validateStatus={
-          formik.touched.email && formik.errors.email ? "error" : ""
+          formik.touched.phone && formik.errors.phone ? "error" : ""
         }
-        help={formik.touched.email && formik.errors.email}
+        help={formik.touched.phone && formik.errors.phone}
       >
         <Input
           name="email"
           type="email"
-          value={formik.values.email}
+          value={formik.values.phone}
           onChange={formik.handleChange}
           onBlur={formik.handleBlur}
           placeholder="you@example.com"

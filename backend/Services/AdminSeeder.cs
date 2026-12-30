@@ -1,4 +1,5 @@
 
+using System.Text.RegularExpressions;
 using backend.data;
 using backend.Models;
 using MongoDB.Driver;
@@ -24,8 +25,15 @@ public class AdminSeeder
     public async Task SeedAsync()
     {
         var name = _configuration["AdminSeed:Name"];
-        var phone = _configuration["AdminSeed:Phone"]?
-           .Trim();
+        var phone = _configuration["AdminSeed:Phone"]?.Trim();
+
+        if (string.IsNullOrWhiteSpace(phone) ||
+            !Regex.IsMatch(phone, "^[6-9][0-9]{9}$"))
+        {
+            throw new InvalidOperationException("Admin phone number must be a valid 10-digit Indian mobile number.");
+        }
+
+        phone = "+91" + phone;
         var password = _configuration["AdminSeed:Password"];
 
         if (string.IsNullOrWhiteSpace(name) ||
