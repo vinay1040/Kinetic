@@ -1,4 +1,4 @@
-import { apiClient, ensureApiSuccess, refreshAccessToken } from "@/lib/api/apiClient";
+import { apiClient, ensureApiSuccess, getApiData, refreshAccessToken } from "@/lib/api/apiClient";
 import type { ApiResponse } from "./api.types";
 
 import type {
@@ -7,14 +7,6 @@ import type {
   UpdateProfileRequest,
   UserProfileResponse,
 } from "../features/auth/types/auth.types";
-
-const getApiData = <T>(response: ApiResponse<T>): T => {
-  if (!response.success || response.data === null) {
-    throw new Error(response.message);
-  }
-
-  return response.data;
-};
 
 export const registerUser = async (
   name: string,
@@ -30,7 +22,7 @@ export const registerUser = async (
     },
   );
 
-  ensureApiSuccess(response.data);
+  return ensureApiSuccess(response.data);
 };
 
 export const loginUser = async (

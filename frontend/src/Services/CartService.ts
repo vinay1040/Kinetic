@@ -46,6 +46,7 @@ export const removeCartItem = async (productId: string): Promise<Cart> => {
   return getApiData(response.data);
 };
 
-export const clearCart = async (): Promise<void> => {
-  await apiClient.post<ApiResponse<boolean>>("/cart/clear");
+export const clearCart = async (): Promise<boolean> => {
+  const response = await apiClient.post<ApiResponse<boolean>>("/cart/clear");
+  return getApiData(response.data);
 };

@@ -32,8 +32,9 @@ export const updateAddress = async (
   return getApiData(response.data);
 };
 
-export const deleteAddress = async (addressId: string): Promise<void> => {
-  await apiClient.post<ApiResponse<boolean>>("/Address/Delete", null, {
+export const deleteAddress = async (addressId: string): Promise<boolean> => {
+  const response = await apiClient.post<ApiResponse<boolean>>("/Address/Delete", null, {
     params: { addressId },
   });
+  return getApiData(response.data);
 };
