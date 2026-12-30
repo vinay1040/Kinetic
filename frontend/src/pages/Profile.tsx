@@ -18,8 +18,8 @@ const Profile = () => {
           </div>
 
           <div>
-            <p className="text-sm text-gray-500">Email</p>
-            <p>{user?.email}</p>
+            <p className="text-sm text-gray-500">phone</p>
+            <p>{user?.phone}</p>
           </div>
         </div>
       </div>

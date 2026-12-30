@@ -33,20 +33,20 @@ export type UserRole = "user" | "admin";
 export type User = {
   id: string;
   name: string;
-  email: string;
+  phone: string;
   role: UserRole;
   address?: Address;
 };
 
 type UpdateProfileData = {
   name?: string;
-  email?: string;
+  phone?: string;
 };
 
 type AuthContextType = {
   user: User | null;
-  register: (name: string, email: string, password: string) => Promise<void>;
-  login: (email: string, password: string) => Promise<User>;
+  register: (name: string, phone: string, password: string) => Promise<void>;
+  login: (phone: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   updateProfile: (data: UpdateProfileData) => Promise<void>;
   isAuthenticated: boolean;
@@ -63,7 +63,7 @@ function mapUser(response: UserProfileResponse): User {
   return {
     id: response.id,
     name: response.name,
-    email: response.email,
+    phone: response.phone,
     role: normalizeRole(response.role),
   };
 }
@@ -119,14 +119,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [queryClient]);
   const register = async (
     name: string,
-    email: string,
+    phone: string,
     password: string,
   ): Promise<void> => {
-    await registerUser(name, email, password);
+    await registerUser(name, phone, password);
   };
 
-  const login = async (email: string, password: string): Promise<User> => {
-    const response = await loginUser(email.trim().toLowerCase(), password);
+  const login = async (phone: string, password: string): Promise<User> => {
+    const response = await loginUser(phone.trim().toLowerCase(), password);
     const loggedUser = mapUser(response.user);
     setUser(loggedUser);
     return loggedUser;
@@ -149,7 +149,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const updatedUser = {
       name: data.name ?? user.name,
-      email: data.email ?? user.email,
+      phone: data.phone ?? user.phone,
     };
     await updateUserProfile(updatedUser);
     setUser((currentUser) =>
