@@ -1,6 +1,7 @@
 import axios from "axios";
 import type { LoginResponse } from "@/features/auth/types/auth.types";
 import type { ApiResponse } from "@/Services/api.types";
+import { message } from "antd";
 
 declare module "axios" {
   export interface InternalAxiosRequestConfig {
@@ -46,7 +47,14 @@ const AUTH_URLS = [
 const isAuthRequest = (url = "") => AUTH_URLS.some((u) => url.includes(u));
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const data = response.data as ApiResponse<unknown> | undefined;
+    if (data?.success === false) {
+      showApiError(new Error(data.message));
+      return Promise.reject(new Error(data.message));
+    }
+    return response;
+  },
   async (error) => {
     const request = error.config;
 
@@ -89,4 +97,18 @@ export const getApiData = <T>(response: ApiResponse<T>): T => {
   }
 
   return response.data;
+};
+
+const showApiError = (error: unknown) => {
+  const errorMessage = axios.isAxiosError(error)
+    ? error.response?.data?.message
+    : error instanceof Error
+      ? error.message
+      : undefined;
+
+  message.error(
+    typeof errorMessage === "string" && errorMessage.trim()
+      ? errorMessage
+      : "Something went wrong. Please try again.",
+  );
 };

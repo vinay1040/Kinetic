@@ -3,8 +3,6 @@ import { Link, useNavigate } from "react-router";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { useAuth } from "@/features/auth/context/AuthContext";
-import axios from "axios";
-import type { ApiResponse } from "@/Services/api.types";
 
 const validationSchema = Yup.object({
   name: Yup.string().trim().required("Name is required"),
@@ -41,19 +39,8 @@ export function SignupForm({
         );
         message.success("Account created successfully");
         navigate("/login");
-      } catch (error: unknown) {
-        if (axios.isAxiosError<ApiResponse<unknown>>(error)) {
-          const responseData = error.response?.data;
-
-          const errorMessage =
-            responseData?.errors?.[0]?.message ||
-            responseData?.message ||
-            "Registration failed. Please try again.";
-
-          message.error(errorMessage);
-        } else {
-          message.error("Unable to create your account. Please try again.");
-        }
+      } catch (error) {
+        console.error("Registration failed:", error);
       } finally {
         setSubmitting(false);
       }

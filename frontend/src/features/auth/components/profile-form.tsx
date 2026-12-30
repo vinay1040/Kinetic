@@ -68,13 +68,13 @@ export const ProfileForm = ({ onCancel }: ProfileFormProp) => {
         help={formik.touched.phone && formik.errors.phone}
       >
         <Input
-          name="email"
-          type="email"
+          name="phone"
+          type="tel"
           value={formik.values.phone}
           onChange={formik.handleChange}
           onBlur={formik.handleBlur}
-          placeholder="you@example.com"
-          autoComplete="email"
+          placeholder="Enter your 10-digit phone number"
+          autoComplete="tel"
         />
       </Form.Item>
 

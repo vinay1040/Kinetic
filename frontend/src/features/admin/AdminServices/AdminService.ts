@@ -1,5 +1,6 @@
-import type {  Order } from "@/features/orders/types/Order.types";
-import { apiClient } from "@/lib/api/apiClient";
+import type { Order } from "@/features/orders/types/Order.types";
+import { apiClient, getApiData } from "@/lib/api/apiClient";
+import type { ApiResponse } from "@/Services/api.types";
 
 export interface AdminDashboard {
   totalRevenue: number;
@@ -19,33 +20,33 @@ export interface CategoryRevenue {
   percentage: number;
 }
 export const getAllOrder = async (): Promise<Order[]> => {
-  const response = await apiClient.get("/Order/admin");
-  return response.data;
+  const response = await apiClient.get<ApiResponse<Order[]>>("/Order/admin");
+  return getApiData(response.data);
 };
 
 export const getAdminDashboard = async () => {
-  const response = await apiClient.get<AdminDashboard>(
+  const response = await apiClient.get<ApiResponse<AdminDashboard>>(
     "/Order/admin/dashboard",
   );
-  return response.data;
+  return getApiData(response.data);
 };
 
 export const getMonthlyRevenue = async (): Promise<MonthlyRevenue[]> => {
-  const response = await apiClient.get<MonthlyRevenue[]>(
+  const response = await apiClient.get<ApiResponse<MonthlyRevenue[]>>(
     "/Order/admin/revenue/monthly",
   );
 
-  return response.data;
+  return getApiData(response.data);
 };
 
 export const getCategoriesRevenue = async () => {
-  const response = await apiClient.get<CategoryRevenue[]>(
+  const response = await apiClient.get<ApiResponse<CategoryRevenue[]>>(
     "/Order/admin/revenue/categories",
   );
-  return response.data;
+  return getApiData(response.data);
 };
 
-export const getAdminOrderDetail = async (id:string) => {
-  const response = await apiClient.get(`Order/admin/${encodeURIComponent(id)}`);
-  return response.data;
-}
+export const getAdminOrderDetail = async (id: string) => {
+  const response = await apiClient.get<ApiResponse<Order>>(`Order/admin/${encodeURIComponent(id)}`);
+  return getApiData(response.data);
+};

@@ -28,12 +28,10 @@ public class AuthService
     {
         var response = new ApiResponse<object>();
 
-        var phone = request.phone.Trim();
+        var normalizedPhone = request.phone.Trim();
 
-        if (!Regex.IsMatch(phone, "^[6-9][0-9]{9}$"))
+        if (!Regex.IsMatch(normalizedPhone, "^[6-9][0-9]{9}$"))
             return response.ErrorResponse("Please enter a valid 10-digit Indian mobile number.");
-
-        var normalizedPhone = "+91" + phone;
         var existingUser = await _dbcontext.Users
             .Find(user => user.Phone == normalizedPhone)
             .FirstOrDefaultAsync();
@@ -329,7 +327,7 @@ public class AuthService
             if (!Regex.IsMatch(phone, "^[6-9][0-9]{9}$"))
                 return response.ErrorResponse("Please enter a valid 10-digit Indian mobile number.");
 
-            var normalizedPhone = "+91" + phone; var phoneAlreadyUsed = await _dbcontext.Users
+            var normalizedPhone = phone; var phoneAlreadyUsed = await _dbcontext.Users
                             .Find(existingUser =>
                                 existingUser.Phone == normalizedPhone &&
                                 existingUser.Id != id)

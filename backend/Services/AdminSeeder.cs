@@ -32,8 +32,6 @@ public class AdminSeeder
         {
             throw new InvalidOperationException("Admin phone number must be a valid 10-digit Indian mobile number.");
         }
-
-        phone = "+91" + phone;
         var password = _configuration["AdminSeed:Password"];
 
         if (string.IsNullOrWhiteSpace(name) ||
