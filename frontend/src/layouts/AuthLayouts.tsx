@@ -18,7 +18,7 @@ const AuthLayout = () => {
           src={loginImg}
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover opacity-35"
+          className="absolute inset-0  w-full object-cover opacity-35"
         />
         <div className="absolute inset-0 bg-gradient-to-br from-[#06172e]/95 via-[#06172e]/75 to-[#06172e]/90" />
         <div className="relative z-10">
@@ -90,7 +90,6 @@ const AuthLayout = () => {
       </section>
 
       <section className="min-h-screen flex flex-col justify-center items-center px-4 py-10 sm:px-8 lg:px-10 xl:px-14">
-        {/* Mobile Branding */}
         <div className="lg:hidden flex items-center gap-3 mb-8">
           <div className="w-10 h-10 flex items-center justify-center rounded-xl bg-blue-700">
             <ShoppingCart className="text-white text-xl" />
@@ -106,7 +105,7 @@ const AuthLayout = () => {
             </Text>
           </div>
         </div>
-        <div className="w-full max-w-[440px]">
+        <div className="w-full max-w-[440px] h-screen">
           <Outlet />
         </div>
 

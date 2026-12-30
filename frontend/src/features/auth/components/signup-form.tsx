@@ -4,6 +4,7 @@ import { useFormik } from "formik";
 import * as Yup from "yup";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import axios from "axios";
+import type { ApiResponse } from "@/Services/api.types";
 
 const validationSchema = Yup.object({
   name: Yup.string().trim().required("Name is required"),
@@ -41,17 +42,17 @@ export function SignupForm({
         message.success("Account created successfully");
         navigate("/login");
       } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
+        if (axios.isAxiosError<ApiResponse<unknown>>(error)) {
           const responseData = error.response?.data;
+
           const errorMessage =
-            typeof responseData === "string"
-              ? responseData
-              : responseData?.message ||
-                responseData?.title ||
-                "Registration failed. Please try again.";
+            responseData?.errors?.[0]?.message ||
+            responseData?.message ||
+            "Registration failed. Please try again.";
+
           message.error(errorMessage);
         } else {
-          message.error("Unable o create your account. Please try again");
+          message.error("Unable to create your account. Please try again.");
         }
       } finally {
         setSubmitting(false);
@@ -69,11 +70,11 @@ export function SignupForm({
             Create your account
           </Typography.Title>
           <Typography.Text type="secondary">
-            Enter your email below to create your account
+            Enter your details below to create your account.{" "}
           </Typography.Text>
         </div>
         <Form layout="vertical" onFinish={formik.submitForm}>
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
             <Form.Item
               label="Full Name"
               className="!mb-0"
