@@ -1,4 +1,3 @@
-
 import { Alert, Button, Spin } from "antd";
 import { ArrowLeft, Package } from "lucide-react";
 import { Link, useParams } from "react-router";
@@ -6,45 +5,6 @@ import { Link, useParams } from "react-router";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { formatOrderDate, getOrderStatus } from "@/utils/orderUtils";
 import { useAdminOrderDetail } from "@/hooks/orders/useAdminOrderDetail";
-import type { OrderItem } from "@/features/orders/types/Order.types";
-
-interface AdminOrderItem {
-  productId: string;
-  thumbnail: string | null;
-  productTitle: string;
-  quantity: number;
-  unitPrice: number;
-  lineTotal: number;
-}
-
-interface AdminShippingAddress {
-  fullName: string;
-  phone: string;
-  addressLine1: string;
-  addressLine2?: string;
-  city: string;
-  state: string;
-  postalCode: string;
-  country: string;
-}
-
-interface AdminOrder {
-  id: string;
-  status: string;
-  createdAt: string;
-  updatedAt: string;
-  items: AdminOrderItem[];
-  shippingAddress: AdminShippingAddress;
-  subtotal: number;
-  shippingCost: number;
-  total: number;
-}
-
-interface AdminOrderDetailData {
-  order: AdminOrder;
-  customerName: string | null;
-  customerEmail: string | null;
-}
 
 const AdminOrderDetail = () => {
   const { orderId = "" } = useParams();
@@ -93,21 +53,15 @@ const AdminOrderDetail = () => {
       </Link>
 
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">
-          Order Details
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Order #{order.id}
-        </p>
+        <h1 className="text-2xl font-bold text-slate-800">Order Details</h1>
+        <p className="mt-1 text-sm text-slate-500">Order #{order.id}</p>
       </div>
 
       {/* Order information */}
       <section className="rounded-xl shadow bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="font-semibold text-slate-800">
-              Order Information
-            </h2>
+            <h2 className="font-semibold text-slate-800">Order Information</h2>
             <p className="mt-2 text-sm text-slate-500">
               Placed on {formatOrderDate(order.createdAt)}
             </p>
@@ -137,16 +91,12 @@ const AdminOrderDetail = () => {
 
       {/* Customer information */}
       <section className="rounded-xl shadow bg-white p-5">
-        <h2 className="font-semibold text-slate-800">
-          Customer Information
-        </h2>
+        <h2 className="font-semibold text-slate-800">Customer Information</h2>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
             <p className="text-sm text-slate-500">Customer Name</p>
-            <p className="mt-1 font-medium">
-              {customerName || "Unavailable"}
-            </p>
+            <p className="mt-1 font-medium">{customerName || "Unavailable"}</p>
           </div>
 
           <div>
@@ -161,13 +111,11 @@ const AdminOrderDetail = () => {
       {/* Ordered products */}
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="border-b p-5">
-          <h2 className="font-semibold text-slate-800">
-            Ordered Products
-          </h2>
+          <h2 className="font-semibold text-slate-800">Ordered Products</h2>
         </div>
 
         <div className="divide-y">
-          {order.items.map((item :OrderItem , index:AdminOrderDetailData) => (
+          {order.items.map((item, index) => (
             <div
               key={`${item.productId}-${index}`}
               className="flex flex-wrap items-center gap-4 p-5"
@@ -196,9 +144,7 @@ const AdminOrderDetail = () => {
                 </p>
               </div>
 
-              <p className="font-semibold">
-                {formatCurrency(item.lineTotal)}
-              </p>
+              <p className="font-semibold">{formatCurrency(item.lineTotal)}</p>
             </div>
           ))}
         </div>
@@ -207,9 +153,7 @@ const AdminOrderDetail = () => {
       {/* Shipping and payment summary */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="font-semibold text-slate-800">
-            Shipping Address
-          </h2>
+          <h2 className="font-semibold text-slate-800">Shipping Address</h2>
 
           <div className="mt-4 space-y-1 text-sm text-slate-600">
             <p className="font-medium text-slate-900">
@@ -221,8 +165,7 @@ const AdminOrderDetail = () => {
               <p>{order.shippingAddress.addressLine2}</p>
             )}
             <p>
-              {order.shippingAddress.city},{" "}
-              {order.shippingAddress.state}{" "}
+              {order.shippingAddress.city}, {order.shippingAddress.state}{" "}
               {order.shippingAddress.postalCode}
             </p>
             <p>{order.shippingAddress.country}</p>
@@ -230,9 +173,7 @@ const AdminOrderDetail = () => {
         </section>
 
         <section className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="font-semibold text-slate-800">
-            Order Summary
-          </h2>
+          <h2 className="font-semibold text-slate-800">Order Summary</h2>
 
           <div className="mt-4 space-y-3 text-sm">
             <div className="flex justify-between">

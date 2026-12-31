@@ -19,6 +19,11 @@ export interface CategoryRevenue {
   revenue: number;
   percentage: number;
 }
+export interface AdminOrderDetailData {
+  order: Order;
+  customerName: string;
+  customerEmail: string;
+}
 export const getAllOrder = async (): Promise<Order[]> => {
   const response = await apiClient.get<ApiResponse<Order[]>>("/Order/admin");
   return getApiData(response.data);
@@ -47,6 +52,8 @@ export const getCategoriesRevenue = async () => {
 };
 
 export const getAdminOrderDetail = async (id: string) => {
-  const response = await apiClient.get<ApiResponse<Order>>(`Order/admin/${encodeURIComponent(id)}`);
+  const response = await apiClient.get<ApiResponse<AdminOrderDetailData>>(
+    `Order/admin/${encodeURIComponent(id)}`,
+  );
   return getApiData(response.data);
 };
