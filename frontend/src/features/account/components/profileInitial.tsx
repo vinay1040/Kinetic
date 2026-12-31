@@ -15,11 +15,11 @@ export const ProfileInitial = ({ className = "" }: ProfileInitialProps) => {
       .join("")
       .toUpperCase() || "U";
   return (
-    <div>
-      <div className={`flex items-center justify-center bg- rounded-full border-4 border-white bg-[#DAE2FD] font-semibold text-[#004AC6] shadow-sm ${className}`}>
-        {profileInitials}
-      </div>
-
+    <div
+      aria-label={`${user?.name || "User"} profile initials`}
+      className={`flex shrink-0 items-center justify-center rounded-full bg-surface-container font-semibold text-primary ring-1 ring-inset ring-primary/10 ${className}`}
+    >
+      {profileInitials}
     </div>
   );
 };

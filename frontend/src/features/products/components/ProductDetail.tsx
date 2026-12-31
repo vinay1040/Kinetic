@@ -179,16 +179,18 @@ const ProductDetail = () => {
 
               <button
                 type="button"
-                onClick={() => handleWishlist}
                 aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
-                className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm hover:text-red-500"
+                aria-pressed={saved}
+                onClick={handleWishlist}
+                className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:scale-105 hover:text-red-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
               >
                 <Heart
-                  size={20}
-                  className={saved ? "fill-red-500 text-red-500" : ""}
+                  size={19}
+                  className={
+                    saved ? "fill-red-500 text-red-500" : "transition-colors"
+                  }
                 />
               </button>
-
               {activeImage ? (
                 <img
                   src={activeImage}
@@ -312,7 +314,9 @@ const ProductDetail = () => {
 
               <button
                 type="button"
-                onClick={() => addWishlist.isPending || removeWishlist.isPending}
+                onClick={() =>
+                  addWishlist.isPending || removeWishlist.isPending
+                }
                 aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
                 className={`flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold sm:px-5 ${
                   saved

@@ -1,3 +1,4 @@
+
 import { NavLink } from "react-router";
 import {
   User,
@@ -6,9 +7,9 @@ import {
   Settings,
   LogOut,
 } from "lucide-react";
+import { Popconfirm } from "antd";
 
 import { useAuth } from "@/features/auth/context/AuthContext";
-import { Popconfirm } from "antd";
 import { ProfileInitial } from "./profileInitial";
 
 type AccountSidebarProps = {
@@ -46,21 +47,28 @@ const AccountSidebar = ({ onNavigate }: AccountSidebarProps) => {
   const { user, logout } = useAuth();
 
   return (
-    <aside className="w-full bg-white shadow rounded-xl">
-      
-      <div className="flex p-3 items-center border-b gap-3">
-        <ProfileInitial className="size-12 text-sm"/>
-        <div>
-          <h2 className="truncate text-lg font-semibold text-foreground">
+    <div className="w-full rounded-2xl  border-border/70 bg-card p-3 shadow-sm">
+      {/* Profile Information */}
+      <div className="mb-4 flex items-center gap-3 border-b border-border/70 px-2 pb-4 pt-1">
+        <ProfileInitial className="size-11 text-sm" />
+
+        <div className="min-w-0">
+          <h2 className="truncate text-sm font-semibold text-foreground">
             {user?.name || "My Account"}
           </h2>
 
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage your account
+          <p className="mt-1 text-xs text-muted-foreground">
+            Personal account
           </p>
         </div>
       </div>
-      <nav className="space-y-1 bg-card rounded-b-xl px-1 py-3 shadow">
+
+      {/* Navigation */}
+      <nav className="space-y-1">
+        <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          Menu
+        </p>
+
         {accountMenuItems.map((item) => {
           const Icon = item.icon;
 
@@ -71,19 +79,21 @@ const AccountSidebar = ({ onNavigate }: AccountSidebarProps) => {
               end={item.end}
               onClick={onNavigate}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                `flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors ${
                   isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "bg-surface-low font-semibold text-primary"
+                    : "font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                 }`
               }
             >
-              <Icon size={18} />
+              <Icon size={18} strokeWidth={1.8} />
               <span>{item.label}</span>
             </NavLink>
           );
         })}
-        <div className="mt-6 border-t border-border pt-4">
+
+        {/* Logout */}
+        <div className="mt-5 border-t border-border pt-4">
           <Popconfirm
             title="Are you sure?"
             description="Do you want to log out?"
@@ -91,17 +101,15 @@ const AccountSidebar = ({ onNavigate }: AccountSidebarProps) => {
           >
             <button
               type="button"
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600"
             >
-              <LogOut size={18} />
+              <LogOut size={18} strokeWidth={1.8} />
               <span>Logout</span>
             </button>
           </Popconfirm>
         </div>
       </nav>
-
-      {/* Logout */}
-    </aside>
+    </div>
   );
 };
 

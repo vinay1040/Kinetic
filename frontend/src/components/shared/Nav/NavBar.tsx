@@ -20,8 +20,8 @@ export const NavBar = () => {
 
   return (
     <header className="sticky top-0 z-50 shadow bg-/95 backdrop-blur-xl">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex min-h-16 items-center gap-3 py-3 lg:gap-6">
+      <div className="mx-auto max-w-7xl px- sm:px-6 lg:px-8">
+        <div className="flex min-h-16 items-center gap-3 lg:gap-6">
           <Link
             to="/"
             aria-label="Kinetic home"
@@ -76,7 +76,7 @@ export const NavBar = () => {
           </div>
         </div>
         {!isAccountPage && (
-          <div className="pb-3 md:hidden">
+          <div className=" md:hidden">
             <SearchInput />
           </div>
         )}

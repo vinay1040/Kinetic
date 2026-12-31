@@ -45,50 +45,47 @@ export const AccountStatistics = () => {
       linkText: "Manage account",
       to: "/profile/settings",
       icon: MapPin,
-      className: "sm:col-span-2 xl:col-span-1",
     },
     {
       label: "Settings",
       value: "Manage",
+      description: "Profile and preferences",
       to: "/profile/settings",
       icon: Settings,
-      iconClass: "bg-violet-100 text-violet-700",
     },
   ];
   return (
-    <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {" "}
+    <section
+      aria-label="Account shortcuts"
+      className="grid  gap-3 grid-cols-2 xl:grid-cols-4"
+    >
       {stats.map(
-        ({
-          label,
-          value,
-          description,
-          to,
-          icon: Icon,
-          className = "",
-        }) => (
+        ({ label, value, description, to, icon: Icon }) => (
           <Link
             key={label}
             to={to}
-            className={`rounded-xl border-border bg-white  p-2 transition-shadow hover:shadow-sm ${className}`}
+            className="group rounded-2xl border border-border/70 bg-card p-4 transition duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <div className="flex items-center justify-between">
-              <div className="rounded-lg bg-muted p-3">
-                <Icon size={21} className="text-foreground" />
+              <div className="rounded-xl bg-surface-low p-3 text-primary transition-colors group-hover:bg-surface-container">
+                <Icon size={20} strokeWidth={1.8} />
               </div>
               <span className="text-sm text-muted-foreground">{label}</span>
             </div>
-            <div className="flex justify-between items-end">
-              <div className="mt-5">
+            <div className="mt-5 flex items-end justify-between gap-2">
+              <div className="min-w-0">
                 <p className="text-2xl font-semibold tracking-tight text-foreground">
                   {value}
                 </p>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 truncate text-xs text-muted-foreground">
                   {description}
                 </p>
               </div>
 
-              <ArrowRight size={16} />
+              <ArrowRight
+                size={16}
+                className="mb-1 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+              />
             </div>
           </Link>
         ),
