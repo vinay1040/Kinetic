@@ -32,7 +32,7 @@ export const AccountStatistics = () => {
     },
     {
       label: "Wishlist",
-      value: wishlist?.productIds?.length ?? 0,
+      value: wishlist?.length ?? 0,
       description: "Saved products",
       linkText: "View wishlist",
       to: "/profile/wishlist",
@@ -70,7 +70,7 @@ export const AccountStatistics = () => {
           <Link
             key={label}
             to={to}
-            className={`rounded-xl border-border bg-card p-2 transition-shadow hover:shadow-sm ${className}`}
+            className={`rounded-xl border-border bg-white  p-2 transition-shadow hover:shadow-sm ${className}`}
           >
             <div className="flex items-center justify-between">
               <div className="rounded-lg bg-muted p-3">

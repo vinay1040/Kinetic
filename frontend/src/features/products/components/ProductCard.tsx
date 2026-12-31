@@ -16,7 +16,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
   const addWishlist = useAddWishlist();
   const removeWishlist = useRemoveWishlist();
 
-  const saved = wishlist?.productIds.includes(product.id) ?? false;
+  const saved = wishlist?.includes(product.id) ?? false;
 
   const handleWishlist = () => {
     if (saved) {

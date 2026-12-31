@@ -12,7 +12,7 @@ const Wishlist = () => {
   const { data: wishlist, isLoading } = useWishlist();
   const clearWishlist = useClearWishlist();
 
-  const productIds = wishlist?.productIds ?? [];
+  const productIds = wishlist ?? [];
 
   const productQueries = useQueries({
     queries: productIds.map((id) => ({
@@ -24,7 +24,6 @@ const Wishlist = () => {
   const products = productQueries.flatMap((query) =>
     query.data ? [query.data] : [],
   );
-
   if (isLoading) {
     return <main className="p-10 text-center">Loading wishlist...</main>;
   }
@@ -32,7 +31,7 @@ const Wishlist = () => {
   if (productIds.length === 0) {
     return (
       <main className="mx-auto max-w-7xl px-4 py-4">
-        <Back className="lg:hidden"/>
+        <Back className="lg:hidden" />
         <div className="mb-8">
           <h1 className="text-3xl font-bold">Wishlist</h1>
           <p className="mt-2 text-gray-500">Products you saved for later.</p>
@@ -59,13 +58,14 @@ const Wishlist = () => {
   return (
     <main className="mx-auto max-w-7xl px-4 py-4">
       <div>
-        <Back className="lg:hidden"/>
+        <Back className="lg:hidden" />
       </div>
       <div className="mb-2 flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Wishlist</h1>
           <p className="mt-2 text-gray-500">
-            {productIds.length} {productIds.length === 1 ? "item" : "items"} saved
+            {productIds.length} {productIds.length === 1 ? "item" : "items"}{" "}
+            saved
           </p>
         </div>
 

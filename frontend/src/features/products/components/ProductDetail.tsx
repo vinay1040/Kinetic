@@ -97,7 +97,7 @@ const ProductDetail = () => {
     : 0;
 
   // Wishlist
-  const saved = wishlist?.productIds.includes(product.id) ?? false;
+  const saved = wishlist?.includes(product.id) ?? false;
 
   const handleWishlist = () => {
     if (saved) {

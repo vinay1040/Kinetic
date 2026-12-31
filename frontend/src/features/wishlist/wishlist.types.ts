@@ -1,6 +1,4 @@
-export interface Wishlist {
-  productIds: string[];
-}
+export type Wishlist = string[];
 
 export interface WishlistItemRequest {
   productId: string;

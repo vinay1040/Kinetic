@@ -16,7 +16,7 @@ export const Avatar = () => {
     <Link
       to="/profile"
       aria-label="Your account"
-      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground transition hover:ring-2 hover:ring-primary/30"
+      className="flex size-10 shrink-0 bg-slate-400 items-center justify-center rounded-full text-xs font-semibold"
     >
       {userInitials}
     </Link>

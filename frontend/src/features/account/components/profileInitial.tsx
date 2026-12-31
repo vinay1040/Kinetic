@@ -16,7 +16,7 @@ export const ProfileInitial = ({ className = "" }: ProfileInitialProps) => {
       .toUpperCase() || "U";
   return (
     <div>
-      <div className={`flex items-center justify-center rounded-full border-4 border-white bg-[#DAE2FD] font-semibold text-[#004AC6] shadow-sm ${className}`}>
+      <div className={`flex items-center justify-center bg- rounded-full border-4 border-white bg-[#DAE2FD] font-semibold text-[#004AC6] shadow-sm ${className}`}>
         {profileInitials}
       </div>
 

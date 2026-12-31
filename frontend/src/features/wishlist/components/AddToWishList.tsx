@@ -15,7 +15,7 @@ const AddToWishlist = ({ product }: AddToWishlistProps) => {
   const addWishlist = useAddWishlist();
   const removeWishlist = useRemoveWishlist();
 
-  const isWishlisted = wishlist?.productIds.includes(product.id) ?? false;
+  const isWishlisted = wishlist?.includes(product.id) ?? false;
 
   const handleWishlist = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();

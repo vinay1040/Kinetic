@@ -46,7 +46,7 @@ const AccountSidebar = ({ onNavigate }: AccountSidebarProps) => {
   const { user, logout } = useAuth();
 
   return (
-    <aside className="w-full bg-card rounded-xl">
+    <aside className="w-full bg-white shadow rounded-xl">
       
       <div className="flex p-3 items-center border-b gap-3">
         <ProfileInitial className="size-12 text-sm"/>

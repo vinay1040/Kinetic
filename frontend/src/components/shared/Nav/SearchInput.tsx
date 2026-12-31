@@ -25,10 +25,10 @@ const SearchInput = () => {
   };
 
   return (
-    <label className="flex h-11 min-w-0 w-full max-w-105 items-center gap-3 rounded-full border border-border bg-surface-low px-4 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
+    <label className="flex h-11 min-w-0 w-full max-w-105 items-center gap-3 rounded-full shadow bg-surface-low px-4 ">
       <Search
         size={19}
-        className="shrink-0 text-muted-foreground"
+        className="shrink-0"
         aria-hidden="true"
       />
 

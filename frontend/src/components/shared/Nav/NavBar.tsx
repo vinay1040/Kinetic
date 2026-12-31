@@ -19,7 +19,7 @@ export const NavBar = () => {
   ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-surface/95 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 shadow bg-/95 backdrop-blur-xl">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex min-h-16 items-center gap-3 py-3 lg:gap-6">
           <Link
