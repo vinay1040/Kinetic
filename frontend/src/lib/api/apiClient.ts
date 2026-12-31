@@ -49,40 +49,42 @@ const isAuthRequest = (url = "") => AUTH_URLS.some((u) => url.includes(u));
 apiClient.interceptors.response.use(
   (response) => {
     const data = response.data as ApiResponse<unknown> | undefined;
+
     if (data?.success === false) {
-      showApiError(new Error(data.message));
-      return Promise.reject(new Error(data.message));
+      const error = new Error(data.message);
+      showApiError(error);
+      return Promise.reject(error);
     }
+
     return response;
   },
   async (error) => {
     const request = error.config;
-
     const shouldRetry =
       error.response?.status === 401 &&
       request &&
       !request._retry &&
       !isAuthRequest(request.url);
-
-    if (!shouldRetry) {
-      return Promise.reject(error);
-    }
-
-    request._retry = true;
-
-    try {
-      await refreshAccessToken();
-      return apiClient(request);
-    } catch (refreshError) {
-      const status = axios.isAxiosError(refreshError)
-        ? refreshError.response?.status
-        : undefined;
-
-      if (status === 401 || status === 403) {
-        window.dispatchEvent(new Event(AUTH_SESSION_EXPIRED_EVENT));
+    if (shouldRetry) {
+      request._retry = true;
+      try {
+        await refreshAccessToken();
+        return apiClient(request);
+      } catch (refreshError) {
+        const status = axios.isAxiosError(refreshError)
+          ? refreshError.response?.status
+          : undefined;
+        if (status === 401 || status === 403) {
+          window.dispatchEvent(new Event(AUTH_SESSION_EXPIRED_EVENT));
+        } else {
+          showApiError(refreshError);
+        }
+        return Promise.reject(refreshError);
       }
-      return Promise.reject(refreshError);
     }
+
+    showApiError(error);
+    return Promise.reject(error);
   },
 );
 export const ensureApiSuccess = (response: ApiResponse<unknown>): void => {
